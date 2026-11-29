@@ -46,7 +46,7 @@ function familyModel(id,depth=relationshipDepth){const edges=genealogyRelationsh
 }
 function relationshipSources(r){return '<details class="relationship-source"><summary>Referencia y certeza</summary><p>'+escapeHtml(r.id)+' · '+escapeHtml(r.status==='confirmed'?'Cotejado':'Pendiente de cotejo')+'</p><p>'+escapeHtml((r.sourceIds||[]).join(', '))+'</p>'+(r.notes||[]).map(n=>'<p>'+escapeHtml(n)+'</p>').join('')+'</details>';}
 const relationSceneLabel=at=>sceneLabel(scenes[index.get(at.sceneId)]);
-function selectRelationshipPerson(id){relationshipFocus=id;selected=id;detailOpen=true;relationshipOther='';relationshipEdge=null;renderRelationships();}
+function selectRelationshipPerson(id){relationshipFocus=id;if(selected!==id)followedCharacter=null;selected=id;detailOpen=true;relationshipOther='';relationshipEdge=null;renderRelationships();}
 function showAtlasView(view){atlasView=view;if(view==='relationships'&&selected)relationshipFocus=selected;render();}
 function familyLayout(model){
  const ranks=[...new Set(model.nodes.map(id=>model.ranks.get(id)))].sort((a,b)=>a-b),rows=ranks.map(r=>model.nodes.filter(id=>model.ranks.get(id)===r).sort((a,b)=>relationName(a).localeCompare(relationName(b),'es'))),gap=Math.max(220,260*familyZoom),rowGap=Math.max(240,280*familyZoom),width=Math.max(1400,($("familyViewport").clientWidth||800)+800,...rows.map(row=>row.length*gap+500)),height=Math.max(1000,rows.length*rowGap+500),positions=new Map();

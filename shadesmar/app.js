@@ -8,6 +8,8 @@ const inMemory=()=>nightReview||!skipFlashbacks&&(Boolean(scenes[step].flashback
 const readingSteps=()=>scenes.map((s,i)=>({s,i})).filter(({s})=>!skipFlashbacks||!s.flashback&&!s.memoryEventId);
 function nextReadingStep(from,direction){return readingSteps().map(x=>x.i).filter(i=>direction>0?i>from:i<from).sort((a,b)=>direction>0?a-b:b-a)[0]??from;}
 let step=0, selected=null, zoom=1, timer=null, detailOpen=false;
+let followedCharacter=null;
+const isFollowingCharacter=()=>detailOpen&&followedCharacter!==null&&followedCharacter===selected;
 let onlyChapterCharacters=false,chapterFilterKey='',chapterFilterIds=new Set();
 try{onlyChapterCharacters=window.localStorage?.getItem('shadesmar-only-chapter-characters')==='true';}catch{}
 function chapterScopeIds(){return nightReview?knownNightScenes().filter(s=>nightPerspective==='all'||s.id===nightPerspective).map(s=>s.id):[scenes[step].id];}
@@ -80,7 +82,8 @@ function layoutMapPins(){
 let hiddenCharacters=new Set();
 try{const saved=JSON.parse(window.localStorage?.getItem('shadesmar-hidden-characters')||'[]');if(Array.isArray(saved))hiddenCharacters=new Set(saved.filter(id=>cast.some(p=>p.id===id)));}catch{}
 function saveVisibility(){try{window.localStorage?.setItem('shadesmar-hidden-characters',JSON.stringify([...hiddenCharacters]));}catch{}}
-function changeVisibility(id,visible){if(visible)hiddenCharacters.delete(id);else hiddenCharacters.add(id);saveVisibility();render();showSelectedGroup();}
+const characterChecked=id=>isFollowingCharacter()?id===identityId(followedCharacter):!hiddenCharacters.has(id);
+function changeVisibility(id,visible){followedCharacter=null;if(visible)hiddenCharacters.delete(id);else hiddenCharacters.add(id);saveVisibility();render();showSelectedGroup();}
 function identityId(id){
  const cache=renderMemo?.identities;
  if(!cache)return resolveIdentityId(id);
@@ -137,7 +140,7 @@ function resolveLifeState(p){
  return state;
 }
 const isDeceased=p=>['dead','reported-dead'].includes(lifeState(p)?.state);
-const isVisible=p=>chapterCharacterVisible(p)&&!hiddenCharacters.has(p.ownerId||p.id)&&(showDeceased||!isDeceased(p))&&categoryVisible(p);
+const isVisible=p=>chapterCharacterVisible(p)&&characterChecked(p.ownerId||p.id)&&(showDeceased||!isDeceased(p))&&categoryVisible(p);
 const markerColor=p=>isDeceased(p)?'#ef6464':p.color;
 // Keep the active physical scene visible over the aligned Shadesmar map.
 const dawnshardScene=()=>scenes[step].bookId==='dawnshard';
@@ -245,10 +248,10 @@ function cognitiveRepresentative(p){
 }
 const markerGroup=(groups,p)=>$('showShadesmar').checked&&!p.representativeExperience&&realm(mapEvidence(p))==='physical'&&(cognitiveExperience(p)||dawnshardPhysicalReference(p))?groups.entryGhost:groups[realm(mapEvidence(p))];
 function raiseMarker(g){const parent=g.parentNode;if(!parent)return;if(parent.lastElementChild!==g){if(parent.moveBefore)parent.moveBefore(g,null);else parent.append(g);}if(parent.parentNode===$('markers')&&$('markers').lastElementChild!==parent){if($('markers').moveBefore)$('markers').moveBefore(parent,null);else $('markers').append(parent);}}
-function closeCharacter(){detailOpen=false;render();}
+function closeCharacter(){detailOpen=false;followedCharacter=null;render();}
 function focusCharacter(id){
  if(identityId(selected)===identityId(id)&&detailOpen){closeCharacter();return;}
- selected=id;detailOpen=true;render({expandSelection:true});
+ followedCharacter=null;selected=id;detailOpen=true;render({expandSelection:true});
 }
 function mapGroupName(members){
  const names={physical:new Set(),cognitive:new Set()};
@@ -369,7 +372,7 @@ function updateMapLayers(evidence,scene){
 const sourceFor=e=>data.sources[e.source]||'';
 function stop(){if(timer!==null)clearInterval(timer);timer=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Reproducir');}
 function showSelectedGroup(){
- if(!detailOpen||!isVisible(cast.find(p=>p.id===identityId(selected))||{id:selected}))return;
+ if(!isFollowingCharacter()||!isVisible(cast.find(p=>p.id===identityId(selected))||{id:selected}))return;
  const groups=mapClusters.filter(c=>c.members.length>1&&c.members.some(p=>markerOwner(p)===identityId(selected)));
  const large=groups.find(g=>g.members.length>mapGroupThreshold);
  if(groups.some(g=>!expandedClusters.has(g.key)&&(g.members.length<=mapGroupThreshold||g===large)))render({expandSelection:true});
@@ -383,7 +386,7 @@ function keepTimelineViewport(update){
  update();
  if(preserve&&window.scrollY!==y&&typeof window.scrollTo==='function')window.scrollTo({left:Number.isFinite(x)?x:0,top:y,behavior:'instant'});
 }
-function go(value){keepTimelineViewport(()=>{stop();expandedClusters.clear();const target=Math.max(0,Math.min(scenes.length-1,value));step=skipFlashbacks&&(scenes[target].flashback||scenes[target].memoryEventId)?nextReadingStep(target,value<step?-1:1):target;memoryView=false;render({expandSelection:true});});}
+function go(value){keepTimelineViewport(()=>{stop();expandedClusters.clear();const target=Math.max(0,Math.min(scenes.length-1,value));step=skipFlashbacks&&(scenes[target].flashback||scenes[target].memoryEventId)?nextReadingStep(target,value<step?-1:1):target;memoryView=false;render({expandSelection:isFollowingCharacter()});});}
 let unlocatedTrayExpanded=false,dawnshardTrayExpanded=true,documentedTrayExpanded=true;
 function renderMemoryTokens(people,chapterMode=false,documentedChapter=false){
  const panel=$('memoryUnlocatedPanel'),grid=$('memoryUnlocatedTokens');
@@ -443,7 +446,7 @@ function renderCharacterRows(people,scene){
    characterRows.set(p.id,entry);
   }
   const {row,check,button}=entry;
-  const name=characterName(p),checked=!hiddenCharacters.has(p.id),active=detailOpen&&selected===p.id;
+  const name=characterName(p),checked=characterChecked(p.id),active=detailOpen&&selected===p.id;
   const importance=tierLabels[p.importance], title=importance+': '+p.importanceReason;
   if(check.checked!==checked)check.checked=checked;
   if(entry.name!==name){
@@ -504,10 +507,13 @@ function renderAtlas(expandSelection){
  $('showDeceased').textContent='Mostrar fallecidos: '+(showDeceased?'Sí':'No');$('showDeceased').setAttribute('aria-pressed',String(showDeceased));
  $('detail').hidden=!detailOpen;$('atlasLayout').setAttribute('data-detail-open',String(detailOpen));
  $('showOnlySelected').disabled=!selected||!detailOpen;
+ const following=isFollowingCharacter();
+ $('showOnlySelected').setAttribute('aria-pressed',String(following));
  // Preserve the chosen person across chapters, including before their introduction.
  const current=cast.find(p=>p.id===identityId(selected)), evidence=current&&last(current);
  $('detail').hidden=!detailOpen||!evidence;if(!evidence)$('detail').innerHTML='';
- const mapLayers=updateMapLayers(onlyChapterCharacters&&current&&!chapterCharacterVisible(current)?null:evidence,scene);
+ const followedEvidence=following&&current&&chapterCharacterVisible(current)?evidence:null;
+ const mapLayers=updateMapLayers(followedEvidence,scene);
  const chapterMentionsMode=(onlyChapterCharacters||dawnshardScene())&&(!inMemory()||scene.id==='prelude');
  const chapterUnlocated=chapterMentionsMode?(typeof relationshipPeople==='function'?relationshipPeople():cast).filter(p=>isVisible(p)&&(inDisplayedRealm(p)||dawnshardScene()&&!last(p))&&(dawnshardScene()?currentChapterIds().has(p.id)&&(!last(p)||last(p).scene!==scene.id||!mapEvidence(p)):!chapterLocationAvailable(p))&&characterName(p).toLocaleLowerCase('es').includes($('search').value.toLocaleLowerCase('es'))):[];
  const currentWithoutPoint=(!inMemory()&&!dawnshardScene()?available:[]).filter(p=>{
@@ -561,7 +567,7 @@ function renderAtlas(expandSelection){
   markerGroups[plane]=group;
  }
  const ghostGroup=document.createElementNS(NS,'g');ghostGroup.setAttribute('data-realm','physical-entry');ghostGroup.setAttribute('opacity',data.experiencePresentation?.physicalGhostOpacity??0.28);markerGroups.entryGhost=ghostGroup;$('markers').append(markerGroups.physical,ghostGroup,markerGroups.cognitive);
- if(current&&evidence&&detailOpen&&isVisible(current)&&chapterLocationAvailable(current)&&inDisplayedRealm(current)&&!nightReview){
+ if(current&&evidence&&following&&isVisible(current)&&chapterLocationAvailable(current)&&inDisplayedRealm(current)&&!nightReview){
   const routeEvidence=mapEvidence(current)||evidence;
   let previous=null,previousRealm=null;
   for(const e of eventsFor(current)){
@@ -685,9 +691,13 @@ $('showTertiary').onclick=()=>{showTertiary=!showTertiary;try{window.localStorag
 $('showSecondary').onclick=()=>{showSecondary=!showSecondary;try{window.localStorage?.setItem('shadesmar-show-secondary',String(showSecondary));}catch{}render();showSelectedGroup();};
 $('showDeceased').onclick=()=>{showDeceased=!showDeceased;try{window.localStorage?.setItem('shadesmar-show-deceased',String(showDeceased));}catch{}render();showSelectedGroup();};
  $('onlyChapterCharacters').onclick=()=>{onlyChapterCharacters=!onlyChapterCharacters;expandedClusters.clear();try{window.localStorage?.setItem('shadesmar-only-chapter-characters',String(onlyChapterCharacters));}catch{}render();showSelectedGroup();};
-$('showAllCharacters').onclick=()=>{hiddenCharacters.clear();saveVisibility();render();showSelectedGroup();};
-$('hideAllCharacters').onclick=()=>{hiddenCharacters=new Set(cast.map(p=>p.id));saveVisibility();render();};
-$('showOnlySelected').onclick=()=>{if(!selected||!detailOpen)return;hiddenCharacters=new Set(cast.filter(p=>p.id!==identityId(selected)).map(p=>p.id));saveVisibility();render();showSelectedGroup();};
+$('showAllCharacters').onclick=()=>{followedCharacter=null;hiddenCharacters.clear();saveVisibility();render();showSelectedGroup();};
+$('hideAllCharacters').onclick=()=>{followedCharacter=null;hiddenCharacters=new Set(cast.map(p=>p.id));saveVisibility();render();};
+$('showOnlySelected').onclick=()=>{
+ if(!selected||!detailOpen)return;
+ followedCharacter=isFollowingCharacter()?null:selected;
+ render({expandSelection:isFollowingCharacter()});
+};
 $('showShadesmar').onchange=()=>{$('followRealm').checked=false;render();};
 $('followRealm').onchange=render;
 $('shadesmarOpacity').oninput=render;
