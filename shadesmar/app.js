@@ -796,7 +796,28 @@ mapCanvas.addEventListener('keydown',event=>{
 $('plus').onclick=()=>zoomAt(zoom+.2);
 $('minus').onclick=()=>zoomAt(zoom-.2);
 $('reset').onclick=resetMap;
+
+function initAtlasGuide(){
+ const guide=$('atlasGuide');
+ if(!guide?.showModal)return;
+ const launch=$('openAtlasGuide'),progress=$('atlasGuideProgress');
+ const previous=$('atlasGuidePrevious'),next=$('atlasGuideNext');
+ const pages=Array.from(guide.querySelectorAll('[data-guide-step]'));
+ let page=0;
+ function showPage(index){
+  page=index;
+  pages.forEach((section,i)=>{section.hidden=i!==page;});
+  progress.textContent=(page+1)+' de '+pages.length;
+  previous.disabled=page===0;
+  next.textContent=page===pages.length-1?'Terminar':'Siguiente';
+ }
+ launch.hidden=false;
+ launch.onclick=()=>{showPage(0);guide.showModal();};
+ previous.onclick=()=>showPage(page-1);
+ next.onclick=()=>{if(page===pages.length-1)guide.close();else showPage(page+1);};
+}
 if(typeof initRelationships==='function')initRelationships();
+initAtlasGuide();
 if(skipFlashbacks&&(scenes[step].memoryEventId||scenes[step].flashback))step=nextReadingStep(step,1);
 scale();
 render();
