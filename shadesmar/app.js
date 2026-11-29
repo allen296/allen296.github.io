@@ -800,3 +800,4 @@ if(typeof initRelationships==='function')initRelationships();
 if(skipFlashbacks&&(scenes[step].memoryEventId||scenes[step].flashback))step=nextReadingStep(step,1);
 scale();
 render();
+window.dispatchEvent?.(new Event('shadesmar:ready'));
