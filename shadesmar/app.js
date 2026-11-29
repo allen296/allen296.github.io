@@ -22,6 +22,8 @@ function chapterLocationAvailable(p){
 const atlasScale=data.mapPresentation?.atlasScale||1;
 let mapPins=[],mapClusters=[];
 const expandedClusters=new Set();
+const mapGroupThreshold=12, mapGroupPageSize=7;
+let mapGroup=null;
 function clusterCharacters(people){
  const factor=zoom*atlasScale, cellSize=54/factor;
  const pending=new Set(people), groups=[], cells=new Map(), points=new Map();
@@ -244,7 +246,110 @@ function cognitiveRepresentative(p){
 const markerGroup=(groups,p)=>$('showShadesmar').checked&&!p.representativeExperience&&realm(mapEvidence(p))==='physical'&&(cognitiveExperience(p)||dawnshardPhysicalReference(p))?groups.entryGhost:groups[realm(mapEvidence(p))];
 function raiseMarker(g){const parent=g.parentNode;if(!parent)return;if(parent.lastElementChild!==g){if(parent.moveBefore)parent.moveBefore(g,null);else parent.append(g);}if(parent.parentNode===$('markers')&&$('markers').lastElementChild!==parent){if($('markers').moveBefore)$('markers').moveBefore(parent,null);else $('markers').append(parent);}}
 function closeCharacter(){detailOpen=false;render();}
-function focusCharacter(id){if(identityId(selected)===identityId(id)&&detailOpen){closeCharacter();return;}selected=id;detailOpen=true;for(const c of mapClusters.filter(c=>c.members.length>1&&c.members.some(p=>markerOwner(p)===id)))expandedClusters.add(c.key);render();}
+function focusCharacter(id){
+ if(identityId(selected)===identityId(id)&&detailOpen){closeCharacter();return;}
+ selected=id;detailOpen=true;render({expandSelection:true});
+}
+function mapGroupName(members){
+ const names={physical:new Set(),cognitive:new Set()};
+ for(const person of members){
+  const evidence=mapEvidence(person);
+  const name=(evidence.coordinateAnchorName||evidence.place).replace(/^Shadesmar · /,'').replace(/ · anclaje de ciudad$/i,'');
+  names[realm(evidence)].add(name);
+ }
+ const physical=[...names.physical],cognitive=[...names.cognitive];
+ if(physical.length===1&&cognitive.every(name=>name.includes(physical[0])))return physical[0];
+ if(!physical.length&&cognitive.length===1)return cognitive[0];
+ return 'Ubicaciones cercanas';
+}
+function focusGroupMarker(key){
+ const marker=mapPins.find(pin=>pin.g.getAttribute?.('data-cluster-key')===key)?.g;
+ (marker||$('mapCanvas')).focus?.();
+}
+function closeMapGroup(){
+ if(!mapGroup)return;
+ const key=mapGroup.key;
+ expandedClusters.delete(key);
+ render();
+ focusGroupMarker(key);
+}
+const mapGroupSearchKey=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
+function renderMapGroupPeople(){
+ if(!mapGroup)return;
+ const query=mapGroupSearchKey($('mapGroupSearch').value.trim());
+ const plane=$('mapGroupPlane').value;
+ const matches=mapGroup.rows.filter(row=>(!plane||realm(row.evidence)===plane)&&row.searchName.includes(query));
+ const lastPage=Math.max(0,Math.ceil(matches.length/mapGroupPageSize)-1);
+ mapGroup.page=Math.min(mapGroup.page,lastPage);
+ const start=mapGroup.page*mapGroupPageSize;
+ const selectedId=detailOpen?identityId(selected):null;
+ const rows=matches.slice(start,start+mapGroupPageSize).map(({person,evidence,name})=>{
+  const owner=markerOwner(person),plane=realm(evidence);
+  const button=document.createElement('button');
+  button.type='button';button.className='map-group-person';button.id='map-group-person-'+person.id;
+  button.setAttribute('data-plane',plane);
+  button.setAttribute('aria-pressed',String(owner===selectedId));
+  const badge=document.createElement('span');
+  badge.className='map-group-avatar';badge.textContent=markerCode(person);badge.setAttribute('aria-hidden','true');
+  const copy=document.createElement('span');copy.className='map-group-person-copy';
+  const title=document.createElement('strong');title.textContent=name;
+  const place=document.createElement('span');
+  place.textContent=(plane==='physical'?'Roshar':'Shadesmar')+' · '+evidence.place.replace(/^Shadesmar · /,'');
+  const reference=document.createElement('small');
+  reference.textContent=person.representativeExperience?'Entrada en Shadesmar · representación':evidence.scene===scenes[step].id?'Referencia del capítulo':'Última referencia · '+sceneLabel(scenes[index.get(evidence.scene)]);
+  copy.append(title,place,reference);button.append(badge,copy);
+  button.onclick=()=>{
+   focusCharacter(owner);
+   (document.getElementById(button.id)||$('mapGroupClose')).focus?.({preventScroll:true});
+  };
+  return button;
+ });
+ $('mapGroupPeople').replaceChildren(...rows);
+ $('mapGroupPrevious').disabled=mapGroup.page===0;
+ $('mapGroupNext').disabled=mapGroup.page===lastPage;
+ $('mapGroupRange').textContent=matches.length?(start+1)+'–'+(start+rows.length)+' de '+matches.length:'Sin coincidencias';
+}
+function renderMapGroupPanel(group){
+ const panel=$('mapGroupPanel');
+ panel.hidden=!group;
+ const inspector=$('mapInspector'),wasHidden=inspector.hidden;
+ inspector.hidden=!group&&$('detail').hidden;
+ if(wasHidden!==inspector.hidden){
+  $('mapDirectory').open=inspector.hidden&&Boolean(wideDirectory?.matches);
+ }
+ $('atlasLayout').setAttribute('data-map-group-open',String(Boolean(group)));
+ if(!group){
+  if(mapGroup)$('mapGroupPeople').replaceChildren();
+  mapGroup=null;
+  return;
+ }
+ if(mapGroup?.key!==group.key){
+  mapGroup={key:group.key,page:0};
+  $('mapGroupSearch').value='';$('mapGroupPlane').value='';
+ }
+ const counts={physical:0,cognitive:0};
+ mapGroup.rows=group.members.map(person=>{
+  const evidence=mapEvidence(person),name=characterName(person);
+  counts[realm(evidence)]++;
+  return {person,evidence,name,searchName:mapGroupSearchKey(name)};
+ }).sort((a,b)=>index.get(b.evidence.scene)-index.get(a.evidence.scene)||a.name.localeCompare(b.name,'es'));
+ $('mapGroupTitle').textContent=group.name;
+ $('mapGroupCount').textContent=group.members.length+' referencias · '+counts.physical+' en Roshar · '+counts.cognitive+' en Shadesmar';
+ $('mapGroupRoshar').textContent='Roshar · '+counts.physical;
+ $('mapGroupShadesmar').textContent='Shadesmar · '+counts.cognitive;
+ $('mapGroupRoshar').disabled=!counts.physical;
+ $('mapGroupShadesmar').disabled=!counts.cognitive;
+ renderMapGroupPeople();
+}
+$('mapGroupClose').onclick=closeMapGroup;
+$('mapGroupPanel').addEventListener('keydown',event=>{
+ if(event.key==='Escape'){event.preventDefault();closeMapGroup();}
+});
+$('mapGroupSearch').oninput=$('mapGroupPlane').onchange=()=>{
+ if(mapGroup){mapGroup.page=0;renderMapGroupPeople();}
+};
+$('mapGroupPrevious').onclick=()=>{if(mapGroup){mapGroup.page=Math.max(0,mapGroup.page-1);renderMapGroupPeople();}};
+$('mapGroupNext').onclick=()=>{if(mapGroup){mapGroup.page++;renderMapGroupPeople();}};
 function updateMapLayers(evidence,scene){
  const show=$('showShadesmar'),opacity=$('shadesmarOpacity');
  const registration=data.mapPresentation?.atlasToBase||[1,0,0,1,0,0];
@@ -266,7 +371,8 @@ function stop(){if(timer!==null)clearInterval(timer);timer=null;$('play').textCo
 function showSelectedGroup(){
  if(!detailOpen||!isVisible(cast.find(p=>p.id===identityId(selected))||{id:selected}))return;
  const groups=mapClusters.filter(c=>c.members.length>1&&c.members.some(p=>markerOwner(p)===identityId(selected)));
- if(groups.some(g=>!expandedClusters.has(g.key))){for(const g of groups)expandedClusters.add(g.key);render();}
+ const large=groups.find(g=>g.members.length>mapGroupThreshold);
+ if(groups.some(g=>!expandedClusters.has(g.key)&&(g.members.length<=mapGroupThreshold||g===large)))render({expandSelection:true});
 }
 function keepTimelineViewport(update){
  const body=document.body,x=window.scrollX,y=window.scrollY,height=window.innerHeight;
@@ -483,48 +589,77 @@ function renderAtlas(expandSelection){
  const activeKeys=new Set(mapClusters.filter(c=>c.members.length>1).map(c=>c.key));
  for(const key of expandedClusters)if(!activeKeys.has(key))expandedClusters.delete(key);
  if(expandSelection&&detailOpen&&current&&isVisible(current)){
+  const large=mapClusters.find(c=>c.members.length>mapGroupThreshold&&c.members.some(p=>markerOwner(p)===current.id));
   for(const cluster of mapClusters){
-   if(cluster.members.length>1&&cluster.members.some(p=>markerOwner(p)===current.id))expandedClusters.add(cluster.key);
+   if(cluster.members.length>mapGroupThreshold){
+    if(large&&cluster!==large)expandedClusters.delete(cluster.key);
+    if(cluster===large)expandedClusters.add(cluster.key);
+   }else if(cluster.members.length>1&&cluster.members.some(p=>markerOwner(p)===current.id))expandedClusters.add(cluster.key);
   }
  }
  const sharedClusters=document.createElementNS(NS,'g');
  sharedClusters.setAttribute('data-realm','mixed');
  $('markers').append(sharedClusters);
  const visiblePeople=[];
+ const matrix=data.mapPresentation?.atlasToBase||[1,0,0,1,0,0];
+ let openMapGroup=null;
+ function addMarkerPosition(p,dx,dy,displaced){
+  const e=mapEvidence(p);
+  let leader=null,anchor=null;
+  if(displaced){
+   leader=document.createElementNS(NS,'path');leader.setAttribute('stroke',markerColor(p));leader.setAttribute('stroke-width','1');leader.setAttribute('vector-effect','non-scaling-stroke');leader.setAttribute('opacity','.75');leader.setAttribute('fill','none');leader.setAttribute('pointer-events','none');markerGroup(markerGroups,p).append(leader);
+   anchor=document.createElementNS(NS,'circle');anchor.setAttribute('cx',e.xy[0]);anchor.setAttribute('cy',e.xy[1]);anchor.setAttribute('fill',markerColor(p));anchor.setAttribute('pointer-events','none');markerGroup(markerGroups,p).append(anchor);
+  }
+  positions.set(p.id,{xy:e.xy,dx,dy,leader,anchor});visiblePeople.push(p);
+ }
  for(const cluster of mapClusters){
-  const {members,xy,key}=cluster,n=members.length,expanded=expandedClusters.has(key);
+  const {members,xy,key}=cluster,n=members.length,expanded=expandedClusters.has(key),large=n>mapGroupThreshold;
   if(n>1){
    const g=document.createElementNS(NS,'g');g.classList.add('marker');g.setAttribute('data-cluster-key',key);g.setAttribute('data-cluster-count',n);g.setAttribute('data-marker-kind',members.every(p=>p.representativeExperience)?'cognitive-representative':'reference');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-expanded',String(expanded));
    const deadCount=members.filter(isDeceased).length;g.setAttribute('data-deceased-count',deadCount);
-   const action=expanded?'Contraer':'Desplegar';const projection=cluster.realm==='mixed'?' · Roshar y Shadesmar':cluster.realm==='cognitive'&&!mapLayers.enabled?' · Referencias en Shadesmar':'';g.setAttribute('aria-label',action+' grupo de '+n+' personajes'+projection+': '+members.map(p=>characterName(p)).join(', '));
-   const hasSelected=detailOpen&&members.some(p=>markerOwner(p)===identityId(selected));
-   g.innerHTML='<title>'+action+projection+': '+members.map(p=>escapeHtml(characterName(p))).join(', ')+'</title><circle r="'+(expanded?16:23)+'" fill="#162d3a" stroke="'+(deadCount===n?'#ef6464':hasSelected?'#fff1c6':'#c4a572')+'" stroke-width="3"/><text text-anchor="middle" dy="5" fill="#fff1c6" font-size="16" font-weight="700">'+(expanded?'−':n)+'</text>';
-   const toggle=()=>{if(expandedClusters.has(key))expandedClusters.delete(key);else{expandedClusters.clear();expandedClusters.add(key);}render();};
+   const focused=(detailOpen||(large&&expanded))?members.filter(p=>markerOwner(p)===identityId(selected)):[];
+   const projection=cluster.realm==='mixed'?' · Roshar y Shadesmar':cluster.realm==='cognitive'&&!mapLayers.enabled?' · Referencias en Shadesmar':'';
+   const name=large?mapGroupName(members):members.map(p=>characterName(p)).join(', ');
+   const action=large?(expanded?'Cerrar ficha de lugar':'Abrir ficha de lugar'):(expanded?'Contraer':'Desplegar');
+   g.setAttribute('aria-label',action+(large?' · '+n+' referencias':' grupo de '+n+' personajes')+projection+': '+name);
+   if(large){
+    g.setAttribute('data-cluster-presentation','list');
+    g.setAttribute('aria-controls','mapGroupPanel');
+    if(expanded&&!openMapGroup)openMapGroup={key,name,members};
+   }
+   const smallOpen=expanded&&!large;
+   g.innerHTML='<title>'+escapeHtml(action+projection+': '+name)+'</title><circle r="'+(smallOpen?16:23)+'" fill="#162d3a" stroke="'+(deadCount===n?'#ef6464':focused.length||expanded&&large?'#fff1c6':'#c4a572')+'" stroke-width="3"/><text text-anchor="middle" dy="5" fill="#fff1c6" font-size="16" font-weight="700">'+(smallOpen?'−':n)+'</text>';
+   const toggle=()=>{
+    if(expandedClusters.has(key))expandedClusters.delete(key);else{expandedClusters.clear();expandedClusters.add(key);}
+    render();
+    if(large){
+     if(expandedClusters.has(key))$('mapGroupClose').focus?.();else focusGroupMarker(key);
+    }
+   };
    if(deadCount)g.innerHTML+='<circle cx="19" cy="-19" r="10" fill="#7f252c" stroke="#ef6464"/><text x="19" y="-15" text-anchor="middle" fill="#fff" font-size="11">'+deadCount+'</text>';
    g.onclick=toggle;g.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();toggle();}};
    (cluster.realm==='mixed'?sharedClusters:markerGroup(markerGroups,members[0])).append(g);mapPins.push({g,xy,dx:0,dy:0});
+   if(large){
+    const screenY=(matrix[1]*xy[0]+matrix[3]*xy[1]+matrix[5])*zoom+350*(1-zoom)+panY;
+    focused.forEach((p,i)=>addMarkerPosition(p,focused.length===1?0:(i%2===0?-34:34),screenY<100?59:-60,true));
+    continue;
+   }
    if(!expanded)continue;
   }
+  if(n===1){addMarkerPosition(members[0],0,0,false);continue;}
   const factor=zoom*atlasScale;
-  let outerRing=1,capacity=12;while(n>capacity){outerRing++;capacity+=12*outerRing;}
-  const outerRadius=n<=12?Math.max(68,n*52/(2*Math.PI)):outerRing*100;
-  const matrix=data.mapPresentation?.atlasToBase||[1,0,0,1,0,0];
+  const outerRadius=Math.max(68,n*52/(2*Math.PI));
   const screenX=(matrix[0]*xy[0]+matrix[2]*xy[1]+matrix[4])*zoom+500*(1-zoom)+panX;
   const screenY=(matrix[1]*xy[0]+matrix[3]*xy[1]+matrix[5])*zoom+350*(1-zoom)+panY;
   const margin=outerRadius+32,shiftX=Math.max(margin,Math.min(1000-margin,screenX))-screenX,shiftY=Math.max(margin,Math.min(700-margin,screenY))-screenY;
   const determinant=matrix[0]*matrix[3]-matrix[1]*matrix[2];
   const center=[xy[0]+(matrix[3]*shiftX-matrix[2]*shiftY)/determinant/zoom,xy[1]+(-matrix[1]*shiftX+matrix[0]*shiftY)/determinant/zoom];
-  members.forEach((p,i)=>{const e=mapEvidence(p);let ring=1,offset=i;while(offset>=12*ring){offset-=12*ring;ring++;}
-   const before=6*ring*(ring-1),onRing=Math.min(12*ring,n-before),radius=n<=12?outerRadius:ring*100,angle=-Math.PI/2+offset*2*Math.PI/onRing;
-   const dx=n===1?0:(center[0]-e.xy[0])*factor+Math.cos(angle)*radius,dy=n===1?0:(center[1]-e.xy[1])*factor+Math.sin(angle)*radius;
-   let leader=null,anchor=null;
-   if(n>1){
-    leader=document.createElementNS(NS,'path');leader.setAttribute('stroke',markerColor(p));leader.setAttribute('stroke-width','1');leader.setAttribute('vector-effect','non-scaling-stroke');leader.setAttribute('opacity','.75');leader.setAttribute('fill','none');leader.setAttribute('pointer-events','none');markerGroup(markerGroups,p).append(leader);
-    anchor=document.createElementNS(NS,'circle');anchor.setAttribute('cx',e.xy[0]);anchor.setAttribute('cy',e.xy[1]);anchor.setAttribute('fill',markerColor(p));anchor.setAttribute('pointer-events','none');markerGroup(markerGroups,p).append(anchor);
-   }
-   positions.set(p.id,{xy:e.xy,dx,dy,leader,anchor});visiblePeople.push(p);
+  members.forEach((p,i)=>{
+   const e=mapEvidence(p),angle=-Math.PI/2+i*2*Math.PI/n;
+   addMarkerPosition(p,(center[0]-e.xy[0])*factor+Math.cos(angle)*outerRadius,(center[1]-e.xy[1])*factor+Math.sin(angle)*outerRadius,true);
   });
  }
+ renderMapGroupPanel(typeof atlasView==='undefined'||atlasView==='map'?openMapGroup:null);
  $('mapVisibility').textContent=onlyChapterCharacters&&!inMemory()?plotted.length+' con ubicación en el capítulo; '+chapterUnlocated.length+' sin punto localizado. Según las referencias registradas.':inMemory()&&visibleMemoryUnlocated.length?visibleMemoryUnlocated.length+' personajes del recuerdo sin ubicación, agrupados en el centro.':plotted.length?'Mostrando '+plotted.length+' personajes con punto disponible.':'No hay marcadores visibles. Marca personajes con ubicación disponible o cambia de capítulo.';
  for(const p of visiblePeople.filter(p=>markerOwner(p)!==identityId(selected)).concat(visiblePeople.filter(p=>markerOwner(p)===identityId(selected)))){
   const e=mapEvidence(p),pin=positions.get(p.id),fallback=!p.representativeExperience&&e.id!==last(p).id;
@@ -568,16 +703,23 @@ $('prev').onclick=()=>go(nextReadingStep(step,-1));$('next').onclick=()=>go(next
 $('play').onclick=()=>{if(timer!==null){stop();return;}if(step===scenes.length-1)step=0;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pausar');render();timer=setInterval(()=>{const target=nextReadingStep(step,1);if(target===step){stop();return;}step=target;memoryView=false;render();if(nextReadingStep(step,1)===step)stop();},1800);};
 // Pan is measured in root SVG units, shared by Roshar, Shadesmar and markers.
 const mapCanvas=$('mapCanvas');
+const wideDirectory=window.matchMedia?.('(min-width: 1050px)');
+const syncMapDirectory=()=>{$('mapDirectory').open=Boolean(wideDirectory?.matches)&&$('mapInspector').hidden;};
+wideDirectory?.addEventListener('change',syncMapDirectory);
+syncMapDirectory();
+
+// The shared view stays fixed for both layers. Zooming out shows the wider cognitive map.
+const minMapZoom=.75;
 let panX=0,panY=0,mapDrag=null,suppressMapClick=false;
 function scale(){
  const maxX=Math.max(0,(zoom-1)*500),maxY=Math.max(0,(zoom-1)*350);
  panX=Math.max(-maxX,Math.min(maxX,panX));panY=Math.max(-maxY,Math.min(maxY,panY));
  $('world').setAttribute('transform','translate('+(500*(1-zoom)+panX)+' '+(350*(1-zoom)+panY)+') scale('+zoom+')');
  layoutMapPins();
- $('plus').disabled=zoom>=3;$('minus').disabled=zoom<=.8;
+ $('plus').disabled=zoom>=3;$('minus').disabled=zoom<=minMapZoom;
 }
 function zoomAt(value,point={x:500,y:350}){
- const next=Math.max(.8,Math.min(3,value)),ratio=next/zoom;
+ const next=Math.max(minMapZoom,Math.min(3,value)),ratio=next/zoom;
  panX=point.x-500-ratio*(point.x-500-panX);
  panY=point.y-350-ratio*(point.y-350-panY);
  zoom=next;scale();render();showSelectedGroup();
@@ -630,6 +772,7 @@ mapCanvas.addEventListener('wheel',event=>{
  zoomAt(zoom*Math.exp(-delta*.0015),point);
 },{passive:false});
 mapCanvas.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&mapGroup){closeMapGroup();event.preventDefault();return;}
  if(event.key==='Escape'&&expandedClusters.size){expandedClusters.clear();render();event.preventDefault();return;}
  if(event.target!==mapCanvas||event.ctrlKey||event.metaKey||event.altKey)return;
  const moves={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]};

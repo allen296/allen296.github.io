@@ -87,6 +87,8 @@ function renderRelationships(){
 }
 function drawRelationships(){
  $('mapViewControls').hidden=atlasView!=='map';
+ const title={map:'Mapa de lectura',relationships:'Personajes y relaciones',heralds:'Heraldos',spren:'Spren'}[atlasView];
+ if($('atlasPageTitle').textContent!==title)$('atlasPageTitle').textContent=title;
  $('relationshipsView').setAttribute('data-mode',relationshipMode);$('atlasLayout').setAttribute('data-view',atlasView);$('relationshipsView').hidden=atlasView!=='relationships';$('viewMap').setAttribute('aria-pressed',String(atlasView==='map'));$('viewRelationships').setAttribute('aria-pressed',String(atlasView==='relationships'));
  if(atlasView!=='relationships')return;
  const people=relationshipPeople();
@@ -139,6 +141,19 @@ function drawRelationships(){
  $('relationshipCoverage').textContent=(data.relationshipCoverage?.scope||'Cobertura inicial, pendiente de revisión.')+' Información del lector: no implica que todos los personajes la conozcan. Compartir ciudad o capítulo no genera un encuentro.';
 }
 function initRelationships(){
+ const viewFromLink={relaciones:'relationships',heraldos:'heralds',spren:'spren'}[window.location?.hash.slice(1)];
+ if(viewFromLink)atlasView=viewFromLink;
+ const tools=$('mapViewControls');
+ document.addEventListener?.('pointerdown',event=>{
+  if(!tools.contains(event.target))tools.querySelector('details[open]')?.removeAttribute('open');
+ });
+ tools.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  const menu=event.target.closest('details[open]');
+  if(!menu)return;
+  menu.open=false;
+  menu.querySelector('summary').focus();
+ });
  if(typeof initKnowledgeArchive==='function')initKnowledgeArchive();
  if(typeof initRelationshipNetwork==='function'){initRelationshipNetwork();initFamilyStage();}
  $('viewMap').onclick=()=>showAtlasView('map');$('viewRelationships').onclick=()=>showAtlasView('relationships');$('relationshipPerson').onchange=e=>selectRelationshipPerson(e.target.value);$('relationshipSearch').oninput=renderRelationships;$('relationshipMode').onchange=e=>{relationshipMode=e.target.value;renderRelationships();};$('relationshipDepth').onchange=e=>{relationshipDepth=Number(e.target.value);renderRelationships();};$('relationshipWith').onchange=e=>{relationshipOther=e.target.value;renderRelationships();};$('relationshipOrder').onchange=e=>{relationshipOrder=e.target.value;renderRelationships();};
