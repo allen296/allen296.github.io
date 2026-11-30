@@ -1,5 +1,5 @@
 'use strict';
-let atlasView='map',relationshipFocus=null,relationshipOther='',relationshipMode='social',relationshipDepth=1,relationshipOrder='newest',relationshipEdge=null;
+let atlasView='map',relationshipFocus=null,relationshipOther='',relationshipMode='social',relationshipDepth=1,relationshipOrder='newest',relationshipEdges=[];
 let relationshipFilters={primary:true,secondary:true,tertiary:true,deceased:true};
 try{const saved=JSON.parse(window.localStorage?.getItem('shadesmar-relationship-filters')||'null');if(saved)for(const k of Object.keys(relationshipFilters))if(typeof saved[k]==='boolean')relationshipFilters[k]=saved[k];}catch{}
 const relationKnownAt=at=>Number.isInteger(index.get(at?.sceneId))&&index.get(at.sceneId)<=step;
@@ -42,45 +42,161 @@ function genealogyRelationships(){
 }
 function familyModel(id,depth=relationshipDepth){const edges=genealogyRelationships(),ranks=new Map([[id,0]]),distance=new Map([[id,0]]),queue=[id];
  for(const current of queue){if(distance.get(current)>=depth)continue;for(const r of edges){if(r.from!==current&&r.to!==current)continue;const other=r.from===current?r.to:r.from;if(!distance.has(other)){distance.set(other,distance.get(current)+1);ranks.set(other,ranks.get(current)+(['parent','grandparent','ancestor','uncle','guardian'].includes(r.kind)?(r.from===current?1:-1)*(r.kind==='ancestor'?r.generationDistance:r.kind==='grandparent'?2:1):0));queue.push(other);}}}
- const all=[...ranks.keys()],nodes=all.filter(relationVisible);return {nodes,ranks,hidden:all.length-nodes.length,edges:edges.filter(r=>nodes.includes(r.from)&&nodes.includes(r.to))};
+ // Keep the children of a shared parent in the close-family view even without a sibling record.
+ const parents=new Set(edges.filter(r=>r.kind==='parent'&&r.to===id).map(r=>r.from));
+ for(const r of edges){if(r.kind==='parent'&&parents.has(r.from)&&!ranks.has(r.to))ranks.set(r.to,0);}
+ const all=[...ranks.keys()],nodes=all.filter(relationVisible);return {focusId:id,nodes,ranks,hidden:all.length-nodes.length,edges:edges.filter(r=>nodes.includes(r.from)&&nodes.includes(r.to))};
 }
-function relationshipSources(r){return '<details class="relationship-source"><summary>Referencia y certeza</summary><p>'+escapeHtml(r.id)+' · '+escapeHtml(r.status==='confirmed'?'Cotejado':'Pendiente de cotejo')+'</p><p>'+escapeHtml((r.sourceIds||[]).join(', '))+'</p>'+(r.notes||[]).map(n=>'<p>'+escapeHtml(n)+'</p>').join('')+'</details>';}
+function relationshipSources(record){
+ const status=record.status==='confirmed'?'Pasaje cotejado':record.status==='inferred'?'Interpretación inferida':'Cotejo directo pendiente';
+ const citation=relationSceneLabel(record.revealedAt)+' · '+status;
+ const notes=(record.notes||[]).map(note=>'<p>'+escapeHtml(note.replace(/^EPUB español aportado, OEBPS\/Text\/\S+?\.xhtml\.\s*/i,''))+'</p>').join('');
+ return '<details class="relationship-source"><summary>Referencia y certeza</summary><p>'+escapeHtml(citation)+'</p>'+notes+'</details>';
+}
 const relationSceneLabel=at=>sceneLabel(scenes[index.get(at.sceneId)]);
-function selectRelationshipPerson(id){relationshipFocus=id;if(selected!==id)followedCharacter=null;selected=id;detailOpen=true;relationshipOther='';relationshipEdge=null;renderRelationships();}
+function selectRelationshipPerson(id){relationshipFocus=id;if(selected!==id)followedCharacter=null;selected=id;detailOpen=true;relationshipOther='';relationshipEdges=[];renderRelationships();}
 function showAtlasView(view){atlasView=view;if(view==='relationships'&&selected)relationshipFocus=selected;render();}
-function familyLayout(model){
- const ranks=[...new Set(model.nodes.map(id=>model.ranks.get(id)))].sort((a,b)=>a-b),rows=ranks.map(r=>model.nodes.filter(id=>model.ranks.get(id)===r).sort((a,b)=>relationName(a).localeCompare(relationName(b),'es'))),gap=Math.max(220,260*familyZoom),rowGap=Math.max(240,280*familyZoom),width=Math.max(1400,($("familyViewport").clientWidth||800)+800,...rows.map(row=>row.length*gap+500)),height=Math.max(1000,rows.length*rowGap+500),positions=new Map();
- rows.forEach((row,j)=>{if(j){const parentX=id=>{const parents=model.edges.filter(e=>e.kind==='parent'&&e.to===id).map(e=>positions.get(e.from)?.x).filter(Number.isFinite);return parents.length?parents.reduce((a,b)=>a+b,0)/parents.length:width/2;};row.sort((a,b)=>parentX(a)-parentX(b)||relationName(a).localeCompare(relationName(b),'es'));}row.forEach((id,i)=>positions.set(id,{x:width/2+(i-(row.length-1)/2)*gap,y:height/2+(j-(rows.length-1)/2)*rowGap}));});
- const edges=model.edges.filter(r=>r.kind!=='sibling'||!model.edges.some(e=>e.kind==='parent'&&e.to===r.from&&model.edges.some(f=>f.kind==='parent'&&f.from===e.from&&f.to===r.to)));
- return {positions,width,height,routes:familyRoutes(positions,edges,width,height)};
+
+function familyBoundsFor(positions,routes,branches,labelBoxes){
+ if(!positions.size)return {x:0,y:0,width:230,height:120};
+ const points=[];
+ for(const p of positions.values())points.push({x:p.x-70,y:p.y-32},{x:p.x+70,y:p.y+52});
+ for(const route of routes)points.push(...route.points);
+ for(const branch of branches){
+  points.push(...branch.paths.flat());
+  for(const child of branch.children)points.push(...child.points);
+ }
+ for(const box of labelBoxes)points.push({x:box.x,y:box.y},{x:box.right,y:box.bottom});
+ const x=Math.min(...points.map(p=>p.x))-24,y=Math.min(...points.map(p=>p.y))-24;
+ return {x,y,width:Math.max(...points.map(p=>p.x))+24-x,height:Math.max(...points.map(p=>p.y))+24-y};
 }
-function renderFamily(model){
- const svg=$('familyChart');svg.replaceChildren();const {positions,width,height,routes}=familyLayout(model),NS='http://www.w3.org/2000/svg';
- familyStageWidth=width;familyStageHeight=height;$('familyZoom').textContent=Math.round(familyZoom*100)+' %';svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('width',width);svg.setAttribute('height',height);const stageKey=relationshipFocus+'|'+relationshipDepth+'|'+familyZoom+'|'+JSON.stringify(relationshipFilters);if(stageKey!==familyStageKey){familyStageKey=stageKey;centerFamilyStage();}
+const familyLineKinds=new Set(['parent','spouse','partner']);
+function familyLineKey({kind,from,to}){
+ return kind==='parent'?'parent|'+from+'|'+to:'couple|'+[from,to].sort().join('|');
+}
+function strongestFamilyRecord(a,b){
+ return Number(b.status==='confirmed')-Number(a.status==='confirmed')||
+  Number(b.certainty==='stated')-Number(a.certainty==='stated')||
+  Number(b.state==='known')-Number(a.state==='known')||
+  index.get(b.revealedAt.sceneId)-index.get(a.revealedAt.sceneId);
+}
+function familyLayout(model){
+ const {edges,focusId}=model,references=new Map();
+ for(const record of edges){
+  if(!familyLineKinds.has(record.kind))continue;
+  const key=familyLineKey(record);
+  if(!references.has(key))references.set(key,[]);
+  references.get(key).push(record);
+ }
+ const links=[...references.values()].map(records=>records.sort(strongestFamilyRecord)[0]);
+ const ranks=new Map(),queue=[];
+ if(model.nodes.includes(focusId)){ranks.set(focusId,0);queue.push(focusId);}
+ // A card belongs to the diagram when a visible chain of parent or partner links reaches it.
+ for(const current of queue){
+  for(const link of links){
+   if(link.from!==current&&link.to!==current)continue;
+   const other=link.from===current?link.to:link.from;
+   if(ranks.has(other))continue;
+   const offset=link.kind==='parent'?(current===link.from?1:-1):0;
+   ranks.set(other,ranks.get(current)+offset);
+   queue.push(other);
+  }
+ }
+ const displayed=links.filter(r=>ranks.has(r.from)&&ranks.has(r.to));
+ const generations=[...new Set(ranks.values())].sort((a,b)=>a-b);
+ const rows=generations.map(rank=>queue.filter(id=>ranks.get(id)===rank));
+ const gap=236,rowGap=252,width=Math.max(1400,...rows.map(row=>row.length*gap+500)),height=Math.max(1000,rows.length*rowGap+500);
+ const positions=new Map();
+ rows.forEach((row,j)=>{
+  const parentX=id=>{
+   const parents=displayed.filter(r=>r.kind==='parent'&&r.to===id).map(r=>positions.get(r.from)?.x).filter(Number.isFinite);
+   return parents.length?parents.reduce((a,b)=>a+b,0)/parents.length:width/2;
+  };
+  row.sort((a,b)=>parentX(a)-parentX(b)||relationName(a).localeCompare(relationName(b),'es'));
+  row.forEach((id,i)=>positions.set(id,{x:width/2+(i-(row.length-1)/2)*gap,y:height/2+(j-(rows.length-1)/2)*rowGap}));
+ });
+ const branches=familyBranches(positions,displayed);
+ const grouped=new Set(branches.flatMap(branch=>branch.children.flatMap(child=>child.records.map(r=>r.id))));
+ const routes=familyRoutes(positions,displayed.filter(r=>!grouped.has(r.id)),width,height,branches);
+ return {positions,width,height,routes,branches,edges,displayed,references};
+}
+function renderFamily(model,focusId){
+ const svg=$('familyChart');svg.replaceChildren();const {positions,width,height,routes,branches,edges,displayed,references}=familyLayout(model),NS='http://www.w3.org/2000/svg';
+ const stageKey=focusId+'|'+relationshipDepth+'|'+JSON.stringify(relationshipFilters);
  const defs=document.createElementNS(NS,'defs');defs.innerHTML='<marker id="familyParentArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#8bbdca"/></marker>';svg.append(defs);
  const labelBoxes=[],edgeLabels=[],edgeList=$('familyEdgeList');edgeList.replaceChildren();
+ const quietLines=document.createElementNS(NS,'g'),prominentLines=document.createElementNS(NS,'g');
+ svg.append(quietLines,prominentLines);
+ const emphasize=displayed.length>9&&!familyEqualContrast;
+ const selectedIds=new Set(relationshipEdges);
+ const lineIds=r=>references.get(familyLineKey(r)).map(record=>record.id);
+ const lineSelected=r=>lineIds(r).some(id=>selectedIds.has(id));
+ const selected=displayed.some(lineSelected);
+ function isProminent(r){
+  return !emphasize||(selected?lineSelected(r):r.from===focusId||r.to===focusId);
+ }
+ function appendLine(node,prominent){
+  if(!prominent)node.classList.add('family-edge-muted');
+  (prominent?prominentLines:quietLines).append(node);
+ }
+ function selectEdges(ids){relationshipEdges=ids;renderRelationships();}
+ function bindLine(node,ids,label){
+  node.setAttribute('role','button');node.setAttribute('tabindex','0');
+  node.setAttribute('aria-label',label);node.setAttribute('aria-pressed',String(ids.some(id=>selectedIds.has(id))));
+  node.onclick=()=>selectEdges(ids);
+  node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();node.onclick();}};
+ }
+ const routePath=points=>points.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
+ for(const branch of branches){
+  const trunk=document.createElementNS(NS,'g');trunk.setAttribute('aria-hidden','true');trunk.setAttribute('pointer-events','none');
+  const blue='#8bbdca';
+  trunk.innerHTML='<path d="'+branch.paths.map(routePath).join(' ')+'" fill="none" stroke="'+blue+'" stroke-width="2.4" stroke-linejoin="round"/>'+
+   [branch.join,branch.fork].map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3" fill="'+blue+'"/>').join('');
+  appendLine(trunk,branch.children.some(child=>child.records.some(isProminent)));
+  for(const child of branch.children){
+   const g=document.createElementNS(NS,'g'),ids=child.records.flatMap(lineIds),label=child.records.map(r=>relationName(r.from)).join(' y ')+' → '+relationName(child.id);
+   const chosen=ids.some(id=>selectedIds.has(id)),d=routePath(child.points);
+   g.classList.add('family-edge');g.setAttribute('data-family-child',child.id);bindLine(g,ids,label+' · Filiación');
+   g.innerHTML='<title>'+escapeHtml(label)+'</title><path class="family-edge-line" d="'+d+'" fill="none" stroke="'+blue+'" stroke-width="'+(chosen?4:2.4)+'" marker-end="url(#familyParentArrow)"/><path d="'+d+'" fill="none" stroke="transparent" stroke-width="18"/>';
+   appendLine(g,child.records.some(isProminent));
+  }
+ }
  function labelPosition(route,text){const w=Math.min(380,Math.max(100,text.length*6+16)),candidates=route.points.slice(1).map((p,i)=>({x:(route.points[i].x+p.x)/2,y:(route.points[i].y+p.y)/2,length:Math.abs(p.x-route.points[i].x)+Math.abs(p.y-route.points[i].y)})).sort((a,b)=>b.length-a.length);
   const cards=[...positions.values()].map(p=>({x:p.x-76,y:p.y-38,right:p.x+76,bottom:p.y+58}));
   for(const p of candidates)for(const offset of [-12,14,-34,36]){const box={x:p.x-w/2,y:p.y+offset-13,right:p.x+w/2,bottom:p.y+offset+5};if(box.x<10||box.right>width-10||box.y<10||box.bottom>height-10)continue;if([...cards,...labelBoxes].some(r=>box.x<r.right&&box.right>r.x&&box.y<r.bottom&&box.bottom>r.y))continue;labelBoxes.push(box);return {x:p.x,y:p.y+offset,w};}
   return null;
  }
- for(const route of routes){const r=route.record,g=document.createElementNS(NS,'g'),parent=['parent','grandparent','ancestor'].includes(r.kind),color=parent?'#8bbdca':['sibling','cousin','relative'].includes(r.kind)?'#b59bd5':'#d4ad70',chosen=relationshipEdge===r.id,full=relationName(r.from)+' → '+relationName(r.to),short=full+(r.kind==='relative'?' · grado sin precisar':r.kind==='ancestor'?' · '+r.generationDistance+' generaciones':''),label=labelPosition(route,short);
-  g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('data-relationship-id',r.id);g.setAttribute('data-from',r.from);g.setAttribute('data-to',r.to);g.setAttribute('aria-label',full+' · '+r.label);g.setAttribute('aria-pressed',String(chosen));g.classList.add('family-edge');
-  g.innerHTML='<title>'+escapeHtml(full+' · '+r.label)+'</title><path class="family-edge-halo" d="'+route.d+'" fill="none" stroke="#10212a" stroke-width="9" stroke-linejoin="round"/><path class="family-edge-line" d="'+route.d+'" fill="none" stroke="'+color+'" stroke-width="'+(chosen?4:2.4)+'" stroke-linejoin="round"'+(parent?' marker-end="url(#familyParentArrow)"':'')+(r.certainty!=='stated'||r.kind==='relative'?' stroke-dasharray="5 5"':'')+'/>'+(!parent?'<circle cx="'+route.b.x+'" cy="'+route.b.y+'" r="3.5" fill="'+color+'"/>':'')+'<circle cx="'+route.a.x+'" cy="'+route.a.y+'" r="3.5" fill="'+color+'"/><path d="'+route.d+'" fill="none" stroke="transparent" stroke-width="16"/>';
-  if(label){const labelNode=document.createElementNS(NS,'g');labelNode.setAttribute('data-relationship-id',r.id);labelNode.setAttribute('role','button');labelNode.setAttribute('tabindex','0');labelNode.setAttribute('aria-label',full+' · '+r.label);labelNode.onclick=()=>{relationshipEdge=r.id;renderRelationships();};labelNode.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();labelNode.onclick();}};labelNode.innerHTML='<rect x="'+(label.x-label.w/2)+'" y="'+(label.y-13)+'" width="'+label.w+'" height="19" rx="5" fill="#10212a" stroke="'+color+'" stroke-opacity=".35"/><text x="'+label.x+'" y="'+label.y+'" text-anchor="middle" fill="'+color+'" font-size="11">'+escapeHtml(short)+'</text>';edgeLabels.push(labelNode);}
-  const open=()=>{relationshipEdge=r.id;renderRelationships();};g.onclick=open;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};svg.append(g);
-  const item=document.createElement('button');item.className='family-edge-reference';item.setAttribute('data-family-reference',r.id);item.setAttribute('aria-pressed',String(chosen));item.textContent=full+' · '+r.label;item.onclick=open;edgeList.append(item);
+ for(const route of routes){const r=route.record,g=document.createElementNS(NS,'g'),parent=r.kind==='parent',color=parent?'#8bbdca':'#d4ad70',ids=lineIds(r),chosen=ids.some(id=>selectedIds.has(id)),full=relationName(r.from)+' → '+relationName(r.to),label=(displayed.length<=9||chosen)?labelPosition(route,full):null;
+  g.setAttribute('data-relationship-id',r.id);g.setAttribute('data-from',r.from);g.setAttribute('data-to',r.to);g.classList.add('family-edge');bindLine(g,ids,full+' · '+r.label);
+  g.innerHTML='<title>'+escapeHtml(full+' · '+r.label)+'</title><path class="family-edge-halo" d="'+route.d+'" fill="none" stroke="#10212a" stroke-width="9" stroke-linejoin="round"/><path class="family-edge-line" d="'+route.d+'" fill="none" stroke="'+color+'" stroke-width="'+(chosen?4:2.4)+'" stroke-linejoin="round"'+(parent?' marker-end="url(#familyParentArrow)"':'')+(r.certainty!=='stated'?' stroke-dasharray="5 5"':'')+'/>'+(!parent?'<circle cx="'+route.b.x+'" cy="'+route.b.y+'" r="3.5" fill="'+color+'"/>':'')+'<circle cx="'+route.a.x+'" cy="'+route.a.y+'" r="3.5" fill="'+color+'"/><path d="'+route.d+'" fill="none" stroke="transparent" stroke-width="16"/>';
+  if(label){const labelNode=document.createElementNS(NS,'g');labelNode.setAttribute('data-relationship-id',r.id);bindLine(labelNode,ids,full+' · '+r.label);labelNode.innerHTML='<rect x="'+(label.x-label.w/2)+'" y="'+(label.y-13)+'" width="'+label.w+'" height="19" rx="5" fill="#10212a" stroke="'+color+'" stroke-opacity=".35"/><text x="'+label.x+'" y="'+label.y+'" text-anchor="middle" fill="'+color+'" font-size="11">'+escapeHtml(full)+'</text>';edgeLabels.push(labelNode);}
+  appendLine(g,isProminent(r));
+ }
+ for(const r of edges){
+  const item=document.createElement('button');item.className='family-edge-reference';
+  item.setAttribute('data-family-reference',r.id);item.setAttribute('aria-pressed',String(relationshipEdges.includes(r.id)));
+  item.textContent=relationName(r.from)+' → '+relationName(r.to)+' · '+r.label;
+  item.onclick=()=>selectEdges([r.id]);edgeList.append(item);
  }
 
  for(const label of edgeLabels)svg.append(label);
- for(const id of model.nodes){const p=relationPerson(id),pos=positions.get(id),g=document.createElementNS(NS,'g'),dead=relationDead(id),color=dead?'#ef6464':p.color;g.setAttribute('transform','translate('+pos.x+' '+pos.y+')');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('data-person-id',id);g.setAttribute('aria-label','Centrar en '+relationName(id));g.setAttribute('aria-pressed',String(id===relationshipFocus));g.classList.add('family-person');const words=relationName(id).split(' '),line1=words.slice(0,2).join(' '),line2=words.slice(2).join(' ');
-  g.innerHTML='<rect x="-68" y="-30" width="136" height="80" rx="12" fill="#10212a" stroke="'+(id===relationshipFocus?'#fff1c6':color)+'" stroke-width="'+(id===relationshipFocus?3:1.5)+'"/><circle cy="-5" r="15" fill="#152d38" stroke="'+color+'"/><text text-anchor="middle" y="-1" fill="'+color+'" font-size="11">'+escapeHtml(markerCode(p))+'</text><text text-anchor="middle" y="27" fill="#fff1d6" font-size="12">'+escapeHtml(line1)+'</text><text text-anchor="middle" y="42" fill="#fff1d6" font-size="11">'+escapeHtml(line2)+(dead?' · Fallecido':'')+'</text>';
+ for(const [id,pos] of positions){const p=relationPerson(id),g=document.createElementNS(NS,'g'),dead=relationDead(id),color=dead?'#ef6464':p.color;g.setAttribute('transform','translate('+pos.x+' '+pos.y+')');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('data-person-id',id);g.setAttribute('aria-label','Centrar en '+relationName(id));g.setAttribute('aria-pressed',String(id===focusId));g.classList.add('family-person');const words=relationName(id).split(' '),line1=words.slice(0,2).join(' '),line2=words.slice(2).join(' ');
+  g.innerHTML='<rect x="-68" y="-30" width="136" height="80" rx="12" fill="#10212a" stroke="'+(id===focusId?'#fff1c6':color)+'" stroke-width="'+(id===focusId?3:1.5)+'"/><circle cy="-5" r="15" fill="#152d38" stroke="'+color+'"/><text text-anchor="middle" y="-1" fill="'+color+'" font-size="11">'+escapeHtml(markerCode(p))+'</text><text text-anchor="middle" y="27" fill="#fff1d6" font-size="12">'+escapeHtml(line1)+'</text><text text-anchor="middle" y="42" fill="#fff1d6" font-size="11">'+escapeHtml(line2)+(dead?' · Fallecido':'')+'</text>';
   const focus=()=>selectRelationshipPerson(id);g.onclick=focus;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();focus();}};svg.append(g);
  }
+ updateFamilyCamera(familyBoundsFor(positions,routes,branches,labelBoxes),stageKey);
+ return displayed.length;
 }
 function renderCurrentFamily(id=identityId(relationshipFocus),visible=relationVisible(id)){
  if(relationshipMode!=='family'||!relationshipPeople().some(p=>p.id===id))return;
- const model=visible?familyModel(id):{nodes:[],edges:[],ranks:new Map(),hidden:0};renderFamily(model);$('familyNotice').textContent=model.hidden?model.hidden+' familiares ocultos por los filtros; no se sustituyen por parentescos directos.':model.edges.length?'Cada línea une solo los dos personajes indicados. Las flechas apuntan al descendiente; un cruce no es un parentesco. Arrastra el fondo para moverte.':'Sin parentescos revisados para este personaje hasta este capítulo.';
+ const model=visible?familyModel(id):{nodes:[],edges:[],hidden:0};
+ const drawn=renderFamily(model,id);
+ const additional=model.edges.length-drawn,notices=[];
+ if(drawn>9&&!familyEqualContrast)notices.push('Se resaltan los vínculos de la ficha o el vínculo seleccionado.');
+ if(additional)notices.push(additional===1?'Hay una referencia adicional en la lista.':'Hay '+additional+' referencias adicionales en la lista.');
+ if(model.hidden)notices.push(model.hidden+' familiares ocultos por los filtros.');
+ if(!notices.length)notices.push(drawn?'Pulsa una línea para consultar el vínculo.':'Sin parentescos revisados hasta este capítulo.');
+ $('familyNotice').textContent=notices.join(' ');
 }
 function renderRelationships(){
  return withRenderMemo(drawRelationships);
@@ -96,7 +212,7 @@ function drawRelationships(){
  if(!relationshipFocus)relationshipFocus=visiblePeople[0]?.id||people[0]?.id;
  const focusId=identityId(relationshipFocus);
  const focusIntroduced=people.some(p=>p.id===focusId), focusVisible=visiblePeople.some(p=>p.id===focusId);
- if(!focusIntroduced){relationshipOther='';relationshipEdge=null;}
+ if(!focusIntroduced){relationshipOther='';relationshipEdges=[];}
  $('relationshipCutoff').textContent='Información revelada hasta '+sceneLabel(scenes[step])+'. Los recuerdos no adelantan revelaciones de capítulos posteriores.';
  const query=$('relationshipSearch').value.toLocaleLowerCase('es');
  const matches=visiblePeople.filter(p=>characterName(p).toLocaleLowerCase('es').includes(query));
@@ -113,7 +229,7 @@ function drawRelationships(){
   selector.append(option);
  }
  selector.value=focusIntroduced?focusId:relationshipFocus||'';
- $('relationshipSearchStatus').textContent=matches.length?matches.length+' personajes visibles':'Sin coincidencias con los filtros actuales.';
+ $('relationshipSearchStatus').textContent=matches.length?matches.length+(matches.length===1?' personaje visible':' personajes visibles'):'Sin coincidencias con los filtros actuales.';
  for(const [key,id] of Object.entries({primary:'relationshipPrimary',secondary:'relationshipSecondary',tertiary:'relationshipTertiary',deceased:'relationshipDeceased'}))$(id).checked=relationshipFilters[key];$('relationshipMode').value=relationshipMode;$('relationshipDepth').value=String(relationshipDepth);$('relationshipOrder').value=relationshipOrder;
  if(!focusIntroduced){
   $('relationshipDossier').hidden=false;
@@ -133,26 +249,27 @@ function drawRelationships(){
  if(relationshipMode==='family')renderCurrentFamily(focus.id,visible);
  const contacts=visible?relationshipContacts(focus.id).filter(relationVisible):[];if(!contacts.includes(relationshipOther))relationshipOther='';$('relationshipWith').replaceChildren();const all=document.createElement('option');all.value='';all.textContent='Todas las interacciones';$('relationshipWith').append(all);for(const id of contacts){const o=document.createElement('option');o.value=id;o.textContent=relationName(id);$('relationshipWith').append(o);}$('relationshipWith').value=relationshipOther;
  if(typeof renderRelationshipNetwork==='function')renderRelationshipNetwork();
- $('relationshipContacts').replaceChildren();for(const id of visible?contacts:[]){const b=document.createElement('button');b.className='relationship-contact';b.setAttribute('data-contact-id',id);const count=relationshipHistory(focus.id,id).length;b.textContent=relationName(id)+' · '+count+' encuentros';b.onclick=()=>{relationshipOther=id;renderRelationships();};$('relationshipContacts').append(b);}if(!contacts.length)$('relationshipContacts').textContent='Sin contactos revisados hasta este capítulo.';
- const history=visible?relationshipHistory(focus.id,relationshipOther).filter(e=>interactionContacts(e,focus.id).some(relationVisible)):[];if(relationshipOrder==='newest')history.reverse();$('relationshipHistory').replaceChildren();$('relationshipHistoryCount').textContent=history.length+' interacciones documentadas';
+ $('relationshipContacts').replaceChildren();for(const id of visible?contacts:[]){const b=document.createElement('button');b.className='relationship-contact';b.setAttribute('data-contact-id',id);const count=relationshipHistory(focus.id,id).length;b.textContent=relationName(id)+' · '+count+(count===1?' encuentro':' encuentros');b.onclick=()=>{relationshipOther=id;renderRelationships();};$('relationshipContacts').append(b);}if(!contacts.length)$('relationshipContacts').textContent='Sin contactos revisados hasta este capítulo.';
+ const history=visible?relationshipHistory(focus.id,relationshipOther).filter(e=>interactionContacts(e,focus.id).some(relationVisible)):[];if(relationshipOrder==='newest')history.reverse();$('relationshipHistory').replaceChildren();$('relationshipHistoryCount').textContent=history.length+(history.length===1?' interacción documentada':' interacciones documentadas');
  for(const e of history){const card=document.createElement('article');card.className='relationship-event';card.setAttribute('data-interaction-id',e.id);const historical=e.storyTime?.frame==='flashback';card.innerHTML='<small>'+escapeHtml(({encounter:'Encuentro',conversation:'Conversación',cooperation:'Colaboración',conflict:'Conflicto',message:'Comunicación'}[e.type]||'Interacción'))+' · '+escapeHtml(relationSceneLabel(e.revealedAt))+(historical?' · Recuerdo':'')+'</small><h4>'+escapeHtml([focus.id,...interactionContacts(e,focus.id)].filter(relationVisible).map(relationName).join(' · '))+'</h4><p>'+escapeHtml(e.summary)+'</p>'+(e.occurredAt?'<p class="relationship-retrospective">Ocurrió en '+escapeHtml(relationSceneLabel(e.occurredAt))+'. Su identificación se conoce en el capítulo indicado arriba.</p>':'')+relationshipSources(e);const b=document.createElement('button');b.textContent='Ver este capítulo';b.onclick=()=>go(index.get(e.revealedAt.sceneId));card.append(b);$('relationshipHistory').append(card);}
  if(!history.length)$('relationshipHistory').textContent=!visible?'La selección está oculta por los filtros.':'No hay interacciones revisadas'+(relationshipOther?' con '+relationName(relationshipOther):'')+' hasta este capítulo. No significa que se haya comprobado su ausencia.';
- const edge=relationshipsKnown().find(r=>visible&&r.id===relationshipEdge&&relationVisible(r.from)&&relationVisible(r.to));$('relationshipEdgeDetail').hidden=!edge;$('relationshipEdgeDetail').innerHTML=edge?'<h4>'+escapeHtml(relationName(edge.from)+' · '+edge.label+' · '+relationName(edge.to))+'</h4><p>Revelado en '+escapeHtml(relationSceneLabel(edge.revealedAt))+'.</p>'+relationshipSources(edge):'';
- $('relationshipCoverage').textContent=(data.relationshipCoverage?.scope||'Cobertura inicial, pendiente de revisión.')+' Información del lector: no implica que todos los personajes la conozcan. Compartir ciudad o capítulo no genera un encuentro.';
+ const edges=visible&&relationshipEdges.length?genealogyRelationships().filter(r=>relationshipEdges.includes(r.id)&&relationVisible(r.from)&&relationVisible(r.to)):[];
+ $('relationshipEdgeDetail').hidden=!edges.length;
+ $('relationshipEdgeDetail').innerHTML=edges.map(edge=>'<div><h4>'+escapeHtml(relationName(edge.from)+' · '+edge.label+' · '+relationName(edge.to))+'</h4><p>Revelado en '+escapeHtml(relationSceneLabel(edge.revealedAt))+'.</p>'+relationshipSources(edge)+'</div>').join('');
+ $('relationshipCoverage').textContent='Vínculos e interacciones documentados hasta el capítulo elegido. La ficha recoge lo que sabe el lector. Compartir ciudad o capítulo no demuestra un encuentro.';
 }
 function initRelationships(){
  const viewFromLink={relaciones:'relationships',heraldos:'heralds',spren:'spren'}[window.location?.hash.slice(1)];
  if(viewFromLink)atlasView=viewFromLink;
- const tools=$('mapViewControls');
+ const menus=document.querySelectorAll?.('#mapViewControls > details, .reading-tools')??[];
  document.addEventListener?.('pointerdown',event=>{
-  if(!tools.contains(event.target))tools.querySelector('details[open]')?.removeAttribute('open');
+  for(const menu of menus)if(menu.open&&!menu.contains(event.target))menu.open=false;
  });
- tools.addEventListener('keydown',event=>{
-  if(event.key!=='Escape')return;
-  const menu=event.target.closest('details[open]');
-  if(!menu)return;
+ for(const menu of menus)menu.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||!menu.open)return;
   menu.open=false;
-  menu.querySelector('summary').focus();
+  menu.querySelector('summary')?.focus();
+  event.preventDefault();
  });
  if(typeof initKnowledgeArchive==='function')initKnowledgeArchive();
  if(typeof initRelationshipNetwork==='function'){initRelationshipNetwork();initFamilyStage();}

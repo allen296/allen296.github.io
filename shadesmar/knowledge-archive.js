@@ -20,11 +20,16 @@ function archiveModel(section){
  return {entries,facts,links};
 }
 function archiveReferences(record){
- const sources=(record.sourceIds||[]).map(id=>({id,url:data.sources[id]}));
- const locator=record.readingLocator||record.primaryLocator;
+ const urls=[...new Set((record.sourceIds||[]).map(id=>data.sources[id]).filter(Boolean))];
  const reviewed=record.status==='confirmed'||record.primaryReviewed===true;
- const reviewLabel=reviewed?(record.status==='inferred'?'Pasaje cotejado · interpretación inferida':'Pasaje cotejado'):'Cotejo directo pendiente';
- return (locator?'<p class="archive-locator"><strong>Dónde buscarlo:</strong> '+escapeHtml(locator)+'</p>':'')+'<details class="archive-reference"><summary>'+escapeHtml(relationSceneLabel(record.revealedAt))+' · '+reviewLabel+'</summary>'+(reviewed?(record.status==='inferred'?'<p>El pasaje está cotejado; la identificación o interpretación sigue siendo una inferencia.</p>':''):'<p>Hay una referencia registrada; queda pendiente contrastarla directamente con el pasaje del libro.</p>')+'<ul>'+sources.map((s,i)=>'<li>'+(s.url?'<a target="_blank" rel="noopener" href="'+escapeHtml(s.url)+'">Consultar fuente '+(i+1)+'</a>':'Referencia del capítulo')+'</li>').join('')+'</ul><p>Las páginas externas pueden contener información posterior.</p></details>';
+ const inferred=reviewed&&record.status==='inferred';
+ const reviewLabel=reviewed?(inferred?'Pasaje cotejado · interpretación inferida':'Pasaje cotejado'):'Cotejo directo pendiente';
+ const citation=escapeHtml(relationSceneLabel(record.revealedAt))+' · '+reviewLabel;
+ const attribution=record.attributedAt?'<p class="archive-locator"><strong>Vinculado a esta identidad en '+escapeHtml(relationSceneLabel(record.attributedAt))+'</strong></p>':'';
+ const note=inferred?'La interpretación del pasaje es una inferencia.':reviewed?'':'Referencia pendiente de contrastar con el libro.';
+ if(!note&&!urls.length)return attribution+'<p class="archive-locator">'+citation+'</p>';
+ const links=urls.length?'<ul>'+urls.map((url,i)=>'<li><a target="_blank" rel="noopener" href="'+escapeHtml(url)+'">Consultar fuente '+(i+1)+'</a></li>').join('')+'</ul><p>Las páginas externas pueden contener información posterior.</p>':'';
+ return attribution+'<details class="archive-reference"><summary>'+citation+'</summary>'+(note?'<p>'+note+'</p>':'')+links+'</details>';
 }
 function archiveFactLabel(field){return ({name:'Nombre o referencia inicial',alias:'Otro nombre conocido',title:'Título',order:'Orden asociada',type:'Tipo de spren',description:'Información',nature:'Naturaleza',appearance:'Aspecto'})[field]||'Información';}
 function archiveDisplayFacts(entry,person,facts){
@@ -33,7 +38,7 @@ function archiveDisplayFacts(entry,person,facts){
  for(const [i,r] of (person.nameRevelations||[]).entries()){
   if(r.status==='rejected'||!relationKnownAt(r.revealedAt))continue;
   const existing=result.find(f=>['name','alias'].includes(f.field)&&f.value===r.name&&f.revealedAt.sceneId===r.revealedAt.sceneId);
-  if(existing){existing.sourceIds=[...new Set([...existing.sourceIds,...(r.sourceIds||[])])];if(r.status==='confirmed')existing.status='confirmed';existing.primaryLocator=existing.primaryLocator||r.primaryLocator;existing.readingLocator=existing.readingLocator||r.readingLocator;}
+  if(existing){existing.sourceIds=[...new Set([...existing.sourceIds,...(r.sourceIds||[])])];if(r.status==='confirmed')existing.status='confirmed';}
   else result.push({...r,id:'display-name-'+entry.id+'-'+i,entryId:entry.id,field:'name',value:r.name});
  }
  return result.sort((a,b)=>index.get(a.revealedAt.sceneId)-index.get(b.revealedAt.sceneId)||a.id.localeCompare(b.id));
@@ -80,10 +85,27 @@ function archiveSummaryHtml(facts,isHerald){
  if(isHerald&&!groups.some(g=>g.field==='order'))html+='<article data-archive-field="order"><span class="archive-label">Orden asociada</span><p>Pasaje pendiente de localizar</p><small>No hay una referencia revisada que permita mostrarla en este capítulo. Esto no afirma que el libro aún no la haya revelado.</small></article>';
  return html;
 }
+function archivePersonalFacts(entry,person){
+ if(!person)return [];
+ const aliases=(data.identityAliases||[]).filter(alias=>relationKnownAt(alias.revealedAt));
+ return activeRelationRecords(data.characterFacts).filter(f=>identityId(f.characterId)===person.id).map(f=>{
+  let at=entry.characterRevealedAt,current=f.characterId;
+  while(current!==person.id){
+   const alias=aliases.find(a=>a.from===current);
+   if(!alias)break;
+   if(!at||index.get(alias.revealedAt.sceneId)>index.get(at.sceneId))at=alias.revealedAt;
+   current=alias.to;
+  }
+  return at&&index.get(at.sceneId)>index.get(f.revealedAt.sceneId)?{...f,attributedAt:at}:f;
+ });
+}
 function archiveDiscoveries(facts,personalFacts){
+ const disclosures=[...facts.filter(f=>f.field==='description'),...personalFacts];
+ const disclosureIndex=f=>index.get((f.attributedAt||f.revealedAt).sceneId);
+ disclosures.sort((a,b)=>disclosureIndex(a)-disclosureIndex(b)||Number(Boolean(a.attributedAt))-Number(Boolean(b.attributedAt)));
  const groups=new Map();
- for(const f of [...facts.filter(f=>f.field==='description'),...personalFacts]){const text=f.value||f.text,key=text.trim().replace(/\s+/g,' ').toLocaleLowerCase('es');if(!groups.has(key))groups.set(key,{text,records:[]});groups.get(key).records.push(f);}
- return [...groups.values()].sort((a,b)=>index.get(a.records[0].revealedAt.sceneId)-index.get(b.records[0].revealedAt.sceneId));
+ for(const f of disclosures){const text=f.value||f.text,key=text.trim().replace(/\s+/g,' ').toLocaleLowerCase('es');if(!groups.has(key))groups.set(key,{text,records:[]});groups.get(key).records.push(f);}
+ return [...groups.values()];
 }
 function renderKnowledgeArchive(){
  const previous=archiveRenderFacts;
@@ -104,7 +126,10 @@ function drawKnowledgeArchive(){
   control.setAttribute('aria-pressed',String(archiveFocus.heralds===heraldOverviewId));
  }
  const focus=(data.knowledgeArchive?.entries||[]).find(e=>e.id===archiveFocus[section]),known=focus&&archiveEntryKnown(focus),matches=model.entries.filter(e=>archiveEntryMatches(e,query,model.facts)).sort((a,b)=>archiveName(a).localeCompare(archiveName(b),'es'));
- const list=$(prefix+'List');list.replaceChildren();$(prefix+'Count').textContent=model.entries.length+' '+(section==='heralds'?'Heraldos documentados':section==='spren-types'?'tipos mencionados':'individuos conocidos');
+ const list=$(prefix+'List');list.replaceChildren();
+ const total=model.entries.length;
+ const [singular,plural]=section==='heralds'?['heraldo documentado','heraldos documentados']:section==='spren-types'?['tipo mencionado','tipos mencionados']:['individuo conocido','individuos conocidos'];
+ $(prefix+'Count').textContent=(query?matches.length+' de ':'')+total+' '+(total===1?singular:plural);
  for(const e of matches){const b=document.createElement('button');b.className='archive-person';b.setAttribute('data-archive-entry',e.id);b.setAttribute('aria-pressed',String(e.id===archiveFocus[section]));b.textContent=archiveName(e);b.onclick=()=>{archiveFocus[section]=e.id;renderKnowledgeArchive();};list.append(b);}
  if(focus&&!known&&focus.id!==heraldOverviewId){const b=document.createElement('button');b.className='archive-person';b.textContent='????? · Seleccionado';b.setAttribute('aria-pressed','true');b.setAttribute('data-archive-entry',focus.id);list.append(b);}
  if(!matches.length){const p=document.createElement('p');p.textContent=query?'Sin coincidencias entre las referencias conocidas.':'Todavía no hay referencias revisadas en este punto de lectura.';list.append(p);}
@@ -113,7 +138,7 @@ function drawKnowledgeArchive(){
  const isOverview=focus.id===heraldOverviewId;
  const person=archiveCharacter(focus),facts=archiveDisplayFacts(focus,person,model.facts.filter(f=>f.entryId===focus.id&&(!isOverview||f.field!=='name'))),related=model.links.filter(l=>l.fromEntry===focus.id||l.toEntry===focus.id),knownPersonIds=new Set(model.entries.map(archiveCharacter).filter(Boolean).map(p=>p.id));
  detail.innerHTML='<span class="eyebrow">'+(section==='heralds'?'HERALDOS':section==='spren-types'?'TIPO DE SPREN':'SPREN INDIVIDUAL')+'</span><h3>'+escapeHtml(isOverview?$('heraldsOverview').textContent||'Contexto de los Heraldos':archiveName(focus))+'</h3><div class="archive-facts">'+archiveSummaryHtml(facts,section==='heralds'&&focus.id!=='herald-heralds-collective')+'</div>';
- const personalFacts=person?characterFactsKnown().filter(f=>f.characterId===person.id):[];
+ const personalFacts=archivePersonalFacts(focus,person);
  const discoveries=archiveDiscoveries(facts,personalFacts);
  if(discoveries.length){const block=document.createElement('section');block.className='archive-discoveries';block.innerHTML='<h4>Lo que sabes hasta aquí</h4><ol>'+discoveries.map(g=>'<li><p>'+escapeHtml(g.text)+'</p>'+g.records.map(archiveReferences).join('')+'</li>').join('')+'</ol>';detail.append(block);}
  if(related.length){const block=document.createElement('section');block.innerHTML='<h4>'+(section==='heralds'?'Relaciones entre Heraldos':'Relaciones documentadas')+'</h4>';for(const link of related){const other=(data.knowledgeArchive.entries).find(e=>e.id===(link.fromEntry===focus.id?link.toEntry:link.fromEntry));const card=document.createElement('article');card.className='archive-note';card.innerHTML='<p>'+escapeHtml(link.label)+'</p>'+archiveReferences(link);const button=document.createElement('button');button.textContent='Ver '+archiveName(other);button.onclick=()=>{if(other.section.startsWith('spren-'))sprenArchiveMode=other.section;archiveFocus[other.section]=other.id;showAtlasView(other.section==='heralds'?'heralds':'spren');};card.append(button);block.append(card);}detail.append(block);}

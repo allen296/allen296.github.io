@@ -176,20 +176,6 @@
 .atlas-page .map-group-filters select { width: 100%; }
 .atlas-page .unlocated-panel { margin-block: 12px; padding: 10px 13px; }
 .atlas-page .unlocated-panel summary { cursor: pointer; }
-@media (min-width: 801px) {
-  .atlas-page .map-group-panel {
-    display: flex;
-    flex-direction: column;
-    max-height: clamp(440px, 65svh, 770px);
-  }
-  .atlas-page .map-group-people {
-    min-height: 0;
-    overflow: auto;
-    scrollbar-width: thin;
-  }
-  .atlas-page .map-inspector:has(> .detail:not([hidden])) .map-group-people { max-height: 140px; }
-}
-
 .atlas-page .timeline {
   position: sticky;
   bottom: 0;
@@ -308,6 +294,9 @@
 }
 @media (max-width: 720px) {
   .cosmere-page .connection-grid { grid-auto-rows: 340px; }
+  .cosmere-page .book-controls { flex-wrap: wrap; }
+  .cosmere-page .book-controls label { flex-basis: min(100%, 110px); }
+  .cosmere-page .book-controls label:last-child:has(select) { flex-basis: 100%; }
 }
 @media (max-width: 590px) {
   .atlas-heading { flex-wrap: wrap; }
@@ -456,11 +445,17 @@
 .map-rail .person.active { background: var(--selection); border-color: #c08f7c; }
 .map-rail .avatar { filter: brightness(.60) saturate(1.2); }
 .atlas-page .map-rail .map-inspector { border: 0; max-height: none; overflow: visible; }
-.atlas-page .map-rail .map-group-panel { max-height: none; }
-.atlas-page .map-rail .map-group-people { max-height: min(30svh, 285px); }
+@media (min-width: 1050px) {
+  /* The rail scrolls as one panel while keeping short group pages compact. */
+  .map-rail-content:has(> .directory-drawer:not([open]) + .map-inspector > .map-group-panel:not([hidden]) + .detail[hidden]) {
+    bottom: auto;
+    max-height: 100%;
+  }
+}
 .atlas-page .map-rail .map-group-person[aria-pressed="true"] { background: var(--selection); }
 .atlas-page .map-group-person[data-plane="cognitive"] .map-group-avatar { color: #305677; border-color: #48739a; }
 .atlas-page .map-rail .detail p, .atlas-page .archive-locator { color: var(--muted); }
+.atlas-page .map-rail .detail p.life-notice { color: #9e332e; }
 .atlas-page .archive-locator strong, .atlas-page .relationship-event small { color: var(--gold); }
 .atlas-page :is(.detail label, .archive-label, .eyebrow) { font-size: 11px; letter-spacing: .08em; }
 .atlas-page .timeline {
@@ -512,7 +507,6 @@
   .atlas-page #atlasLayout[data-view="map"] { grid-template-columns: minmax(0, 1fr); }
   .map-rail-content { position: static; }
   .atlas-page .map-rail .map-inspector { max-height: none; }
-  .atlas-page .map-rail .map-group-people { max-height: none; }
   .map-rail .sidebar { max-height: 380px; overflow: auto; }
   .atlas-main:has(> [data-view="map"]) > .timeline .scene-controls { flex-basis: auto; }
 }

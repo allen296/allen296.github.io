@@ -76,9 +76,65 @@ function bindRelationshipStage(view,interactive,center,zoom){
  view.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest?.(interactive))return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:view.scrollLeft,top:view.scrollTop};view.setPointerCapture?.(e.pointerId);});
  view.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;view.scrollLeft=drag.left+drag.x-e.clientX;view.scrollTop=drag.top+drag.y-e.clientY;});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,()=>{drag=null;});
- view.addEventListener('wheel',e=>{if(!e.deltaY)return;e.preventDefault();zoom(e.deltaY>0?-.1:.1);},{passive:false});
+ view.addEventListener('wheel',e=>{if(!e.deltaY)return;e.preventDefault();zoom(e.deltaY>0?-.1:.1,e);},{passive:false});
  view.addEventListener('keydown',e=>{if(e.target!==view)return;const moves={ArrowLeft:[-80,0],ArrowRight:[80,0],ArrowUp:[0,-80],ArrowDown:[0,80]};if(moves[e.key]){view.scrollLeft+=moves[e.key][0];view.scrollTop+=moves[e.key][1];e.preventDefault();}else if(e.key==='Home'){center();e.preventDefault();}else if(e.key==='+'||e.key==='='){zoom(.1);e.preventDefault();}else if(e.key==='-'){zoom(-.1);e.preventDefault();}});
 }
-let familyZoom=1,familyStageWidth=1000,familyStageHeight=700,familyStageKey='';
-function centerFamilyStage(){const v=$('familyViewport');v.scrollLeft=Math.max(0,(familyStageWidth-(v.clientWidth||800))/2);v.scrollTop=Math.max(0,(familyStageHeight-(v.clientHeight||500))/2);}
-function initFamilyStage(){const zoom=delta=>{const next=Math.max(.65,Math.min(2.5,familyZoom+delta));if(next===familyZoom)return;familyZoom=next;withRenderMemo(()=>renderCurrentFamily());};$('familyPlus').onclick=()=>zoom(.15);$('familyMinus').onclick=()=>zoom(-.15);$('familyCenter').onclick=centerFamilyStage;bindRelationshipStage($('familyViewport'),'[data-person-id],[data-relationship-id]',centerFamilyStage,zoom);}
+
+let familyZoom=1,familyBounds=null,familyFrame=null,familyFitMode=true,familyStageKey='',familyEqualContrast=false;
+function familyViewportSize(){
+ const view=$('familyViewport');
+ return {width:view.clientWidth||800,height:view.clientHeight||500};
+}
+function familyFitScale(){
+ const {width,height}=familyViewportSize();
+ return Math.min(1,width/familyBounds.width,height/familyBounds.height);
+}
+function centerFamilyStage(){
+ if(!familyFrame)return;
+ const view=$('familyViewport'),{width,height}=familyViewportSize();
+ view.scrollLeft=Math.max(0,(familyFrame.pixelWidth-width)/2);
+ view.scrollTop=Math.max(0,(familyFrame.pixelHeight-height)/2);
+}
+function applyFamilyCamera(center=false,anchor=null){
+ if(!familyBounds)return;
+ const view=$('familyViewport'),svg=$('familyChart'),{width,height}=familyViewportSize();
+ const {x:px,y:py}=anchor||{x:width/2,y:height/2};
+ const old=familyFrame;
+ const oldPoint=old&&{x:old.x+((view.scrollLeft||0)+px)/old.scale,y:old.y+((view.scrollTop||0)+py)/old.scale};
+ const fit=familyFitScale(),min=Math.min(.15,fit);
+ if(familyFitMode)familyZoom=fit;
+ const pixelWidth=Math.max(width,Math.ceil(familyBounds.width*familyZoom)),pixelHeight=Math.max(height,Math.ceil(familyBounds.height*familyZoom));
+ const w=pixelWidth/familyZoom,h=pixelHeight/familyZoom;
+ const x=familyBounds.x-(w-familyBounds.width)/2,y=familyBounds.y-(h-familyBounds.height)/2;
+ familyFrame={x,y,scale:familyZoom,pixelWidth,pixelHeight};
+ svg.setAttribute('viewBox',[x,y,w,h].join(' '));
+ svg.setAttribute('width',pixelWidth);svg.setAttribute('height',pixelHeight);
+ $('familyZoom').textContent=Math.round(familyZoom*100)+' %';
+ $('familyMinus').disabled=familyZoom<=min;$('familyPlus').disabled=familyZoom>=2;
+ if(center||!oldPoint){centerFamilyStage();return;}
+ view.scrollLeft=Math.max(0,(oldPoint.x-x)*familyZoom-px);
+ view.scrollTop=Math.max(0,(oldPoint.y-y)*familyZoom-py);
+}
+function updateFamilyCamera(bounds,key){
+ const center=key!==familyStageKey;
+ familyBounds=bounds;
+ if(center){familyStageKey=key;familyFitMode=true;}
+ applyFamilyCamera(center||familyFitMode);
+}
+function zoomFamilyStage(delta,event){
+ if(!familyBounds)return;
+ const next=Math.max(Math.min(.15,familyFitScale()),Math.min(2,familyZoom*Math.pow(2,delta*2)));
+ if(next===familyZoom)return;
+ const box=Number.isFinite(event?.clientX)&&$('familyViewport').getBoundingClientRect();
+ familyFitMode=false;familyZoom=next;
+ applyFamilyCamera(false,box?{x:event.clientX-box.left,y:event.clientY-box.top}:null);
+}
+function initFamilyStage(){
+ $('familyPlus').onclick=()=>zoomFamilyStage(.15);
+ $('familyMinus').onclick=()=>zoomFamilyStage(-.15);
+ $('familyCenter').onclick=centerFamilyStage;
+ $('familyFit').onclick=()=>{familyFitMode=true;applyFamilyCamera(true);};
+ $('familyEqualContrast').onchange=e=>{familyEqualContrast=e.target.checked;withRenderMemo(()=>renderCurrentFamily());};
+ window.addEventListener?.('resize',()=>{if(atlasView==='relationships'&&relationshipMode==='family')applyFamilyCamera(familyFitMode);});
+ bindRelationshipStage($('familyViewport'),'[data-person-id],[data-relationship-id],[data-family-child]',centerFamilyStage,zoomFamilyStage);
+}

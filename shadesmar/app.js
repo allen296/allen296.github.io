@@ -22,9 +22,11 @@ function chapterLocationAvailable(p){
  return Boolean(e?.xy&&mapped?.xy&&scope.has(e.scene)&&scope.has(mapped.scene));
 }
 const atlasScale=data.mapPresentation?.atlasScale||1;
+const projectionOpacity=0.34, selectedProjectionOpacity=0.8;
+const physicalEntryOpacity=Math.min(0.22,data.experiencePresentation?.physicalGhostOpacity??0.22);
 let mapPins=[],mapClusters=[];
 const expandedClusters=new Set();
-const mapGroupThreshold=12, mapGroupPageSize=7;
+const mapGroupThreshold=12, mapGroupPageSize=5;
 let mapGroup=null;
 function clusterCharacters(people){
  const factor=zoom*atlasScale, cellSize=54/factor;
@@ -70,6 +72,122 @@ function clusterCharacters(people){
   groups.push({key:members.map(p=>p.id).join('|'),members,xy,realm:planes.size>1?'mixed':realm(mapEvidence(first))});
  }
  return groups;
+}
+// Label bounds on the two registered maps, in unzoomed base SVG coordinates.
+// Diagonal or widely spaced labels use several smaller bounds.
+const rosharLabelBounds=[
+ [246,222,284,235], // Kasitor
+ [246,232,290,275], // Iri
+ [184,312,222,360],[215,348,251,392], // Shinovar
+ [113,340,151,381],[139,374,172,422], // Aimian Sea
+ [48,397,112,447], // Aimia
+ [414,251,494,278],[516,229,560,247], // Reshi Sea
+ [305,303,392,317], // Babatharnam
+ [390,333,490,352], // The Purelake
+ [333,386,417,426], // Azir
+ [357,433,389,449],[327,447,371,462], // Azimir / Yeddaw
+ [432,413,473,432],[436,437,481,453], // Urithiru / The Valley
+ [578,342,624,379],[621,319,677,357],[668,303,722,329], // Jah Keved
+ [599,438,641,451],[648,438,686,453], // Vedenar / Dumadari
+ [681,379,726,413],[716,354,766,390],[762,319,841,365], // Alethkar
+ [746,329,793,344], // Kholinar
+ [799,469,857,506], // Shattered Plains
+ [878,495,955,512], // New Natanan
+ [581,498,633,514], // Kharbranth
+ [569,545,619,564],[573,563,689,586], // Thaylen City / Thaylenah
+ [667,494,735,527],[730,505,850,546], // Frostlands
+];
+const shadesmarLabelBounds=[
+ [380,158,551,180], // Nexo de la Transición
+ [333,314,370,335],
+ [252,340,363,387], // Mar del Pesar
+ [372,391,456,405],
+ [420,431,503,453],[497,416,571,443], // Mar de las Almas
+ [619,337,687,361],[684,347,815,375], // Mar de las Luces Perdidas
+ [452,479,496,502],
+ [795,387,875,408],
+ [628,511,760,525],
+ [368,527,439,543], // Integridad Duradera
+ [419,591,601,613], // Nexo de la Imaginación
+];
+const counterDirections=[
+ [0,-1],[Math.SQRT1_2,-Math.SQRT1_2],[1,0],[Math.SQRT1_2,Math.SQRT1_2],
+ [0,1],[-Math.SQRT1_2,Math.SQRT1_2],[-1,0],[-Math.SQRT1_2,-Math.SQRT1_2],
+];
+const counterDisplacements=[18,28,38,48,58,68,78].flatMap(distance=>counterDirections.map(
+ ([dx,dy])=>[dx*distance,dy*distance]
+));
+
+function mapScreenPoint([x,y],[a,b,c,d,e,f]){
+ return [(a*x+c*y+e)*zoom+500*(1-zoom)+panX,(b*x+d*y+f)*zoom+350*(1-zoom)+panY];
+}
+const mapFrame=()=>$('mapCanvas').viewBox?.baseVal||{x:-12,y:47,width:1024,height:606};
+
+function focusedBadgeOffsets(cluster,people,offsets,matrix){
+ if(!people.length)return [];
+ const centers=mapClusters.filter(c=>c.members.length>1).map(c=>{
+  const [x,y]=mapScreenPoint(c.xy,matrix),[dx,dy]=offsets.get(c.key)||[0,0];
+  return {key:c.key,x:x+dx,y:y+dy};
+ });
+ const center=centers.find(c=>c.key===cluster.key),frame=mapFrame();
+ const used=[];
+ return people.map(person=>{
+  const width=Math.min(195,Math.max(30,characterName(person).length*4.1+5)),side=width+37;
+  const candidates=[[side,0],[-side,0],[0,-69],[0,86],[side,-69],[-side,-69],[side,86],[-side,86]]
+   .map(([dx,dy])=>[center.x+dx,center.y+dy]);
+  const fits=([x,y])=>x-width>=frame.x&&x+width<=frame.x+frame.width&&y-48>=frame.y&&y+30<=frame.y+frame.height;
+  const awayFromBadge=([x,y],badge)=>Math.abs(x-badge.x)>=width+32||y<=badge.y-64||y>=badge.y+82;
+  const awayFromPerson=([x,y],person)=>Math.abs(x-person.x)>=width+person.width+5||Math.abs(y-person.y)>=82;
+  const [x,y]=candidates.find(pos=>fits(pos)&&centers.every(badge=>awayFromBadge(pos,badge))&&used.every(person=>awayFromPerson(pos,person)))
+   ||candidates.find(pos=>fits(pos)&&used.every(person=>awayFromPerson(pos,person)))||candidates[0];
+  used.push({x,y,width});
+  const [anchorX,anchorY]=mapScreenPoint(mapEvidence(person).xy,matrix);
+  return [person,x-anchorX,y-anchorY];
+ });
+}
+
+function counterOffsets(clusters,layers,matrix){
+ const offsets=new Map();
+ const labels=[
+  ...(!layers.enabled||layers.alpha<1?rosharLabelBounds:[]),
+  ...(layers.enabled&&layers.alpha>0?shadesmarLabelBounds:[]),
+ ].map(([left,top,right,bottom])=>[
+  left*zoom+500*(1-zoom)+panX,top*zoom+350*(1-zoom)+panY,
+  right*zoom+500*(1-zoom)+panX,bottom*zoom+350*(1-zoom)+panY,
+ ]);
+ const frame=mapFrame();
+ const markers=clusters.map(cluster=>{
+  const [x,y]=mapScreenPoint(cluster.xy,matrix);
+  const multiple=cluster.members.length>1;
+  const circles=[[0,0,multiple?25:24]];
+  if(multiple&&cluster.members.some(isDeceased))circles.push([19,-19,11]);
+  return {cluster,x,y,circles};
+ });
+ for(const marker of markers){
+  if(marker.cluster.members.length===1)continue;
+  const {x,y,circles}=marker;
+  const touchesLabel=(cx,cy)=>circles.some(([ox,oy,radius])=>labels.some(([left,top,right,bottom])=>{
+   const px=cx+ox,py=cy+oy;
+   const dx=px-Math.max(left,Math.min(right,px)),dy=py-Math.max(top,Math.min(bottom,py));
+   return dx*dx+dy*dy<radius*radius;
+  }));
+  if(!touchesLabel(x,y))continue;
+  const offset=counterDisplacements.find(([dx,dy])=>{
+   const cx=x+dx,cy=y+dy;
+   if(circles.some(([ox,oy,r])=>cx+ox-r<frame.x||cx+ox+r>frame.x+frame.width||
+                               cy+oy-r<frame.y||cy+oy+r>frame.y+frame.height))return false;
+   if(touchesLabel(cx,cy))return false;
+   return markers.every(other=>other===marker||circles.every(([ox,oy,r])=>other.circles.every(([px,py,size])=>{
+    const sx=cx+ox-other.x-px,sy=cy+oy-other.y-py,min=r+size+3;
+    return sx*sx+sy*sy>=min*min;
+   })));
+  });
+  if(!offset)continue;
+  offsets.set(marker.cluster.key,offset);
+  marker.x+=offset[0];
+  marker.y+=offset[1];
+ }
+ return offsets;
 }
 function layoutMapPins(){
  for(const pin of mapPins){
@@ -185,7 +303,7 @@ function isMemoryMarker(e){return isPast(e)||Boolean(isNightEvent(e)&&(nightRevi
 function setNightReview(active){if(active&&!nightReview){nightLayerSnapshot={overlay:$('showShadesmar').checked,follow:$('followRealm').checked};$('showShadesmar').checked=false;$('followRealm').checked=false;}else if(!active&&nightReview&&nightLayerSnapshot){$('showShadesmar').checked=nightLayerSnapshot.overlay;$('followRealm').checked=nightLayerSnapshot.follow;nightLayerSnapshot=null;}nightReview=active;}
 function renderNightControls(){const known=knownNightScenes();$('reviewNight').hidden=!known.length;$('reviewNight').textContent=nightReview?'Volver a la escena del capítulo':'Ver aquella noche';$('reviewNight').setAttribute('aria-pressed',String(nightReview));$('nightReviewPanel').hidden=!nightReview;if(!nightReview)return;
  $('nightPerspective').replaceChildren();for(const [value,label] of [['all','Todas las perspectivas leídas'],...known.map(s=>[s.id,(books.find(b=>b.id===sceneBook(s))?.title||'')+' · '+s.memoryPerspective])]){const o=document.createElement('option');o.value=value;o.textContent=label;$('nightPerspective').append(o);}$('nightPerspective').value=nightPerspective;
- $('nightReviewStatus').textContent='RECUERDO COMPARTIDO · Noche de la muerte de Gavilar. '+known.length+' perspectivas conocidas hasta '+sceneLabel(scenes[step])+'. Se muestra el último momento documentado de cada personaje esa noche; los puntos no afirman que todos coincidieran a la vez. Selecciona la perspectiva de Jasnah para ver también su visita breve a Shadesmar y el anclaje de entrada en Roshar; es un episodio con retorno, no una estancia permanente.';
+ $('nightReviewStatus').textContent='RECUERDO COMPARTIDO · Noche de la muerte de Gavilar. '+known.length+' perspectivas conocidas hasta '+sceneLabel(scenes[step])+'. Se muestra el último momento documentado de cada personaje esa noche; los puntos no afirman que todos coincidieran a la vez.'+(known.some(s=>s.id==='wor-prologue')?' En la perspectiva de Jasnah puedes alternar entre Roshar y su visita breve a Shadesmar desde Capas.':'');
 }
 const isPast=e=>e.storyTime?.frame==='flashback';
 function last(p){
@@ -330,6 +448,7 @@ function renderMapGroupPanel(group){
   mapGroup={key:group.key,page:0};
   $('mapGroupSearch').value='';$('mapGroupPlane').value='';
  }
+ mapGroup.highlightedOwner=group.highlightedOwner;
  const counts={physical:0,cognitive:0};
  mapGroup.rows=group.members.map(person=>{
   const evidence=mapEvidence(person),name=characterName(person);
@@ -351,8 +470,13 @@ $('mapGroupPanel').addEventListener('keydown',event=>{
 $('mapGroupSearch').oninput=$('mapGroupPlane').onchange=()=>{
  if(mapGroup){mapGroup.page=0;renderMapGroupPeople();}
 };
-$('mapGroupPrevious').onclick=()=>{if(mapGroup){mapGroup.page=Math.max(0,mapGroup.page-1);renderMapGroupPeople();}};
-$('mapGroupNext').onclick=()=>{if(mapGroup){mapGroup.page++;renderMapGroupPeople();}};
+for(const [id,offset] of [['mapGroupPrevious',-1],['mapGroupNext',1]])$(id).onclick=()=>{
+ if(!mapGroup)return;
+ const previous=mapGroup.page;
+ mapGroup.page=Math.max(0,previous+offset);
+ renderMapGroupPeople();
+ if(previous!==mapGroup.page)$('mapGroupPeople').firstElementChild?.focus?.();
+};
 function updateMapLayers(evidence,scene){
  const show=$('showShadesmar'),opacity=$('shadesmarOpacity');
  const registration=data.mapPresentation?.atlasToBase||[1,0,0,1,0,0];
@@ -366,7 +490,7 @@ function updateMapLayers(evidence,scene){
  $('mapName').textContent=enabled?(alpha===1?'SHADESMAR':'ROSHAR + SHADESMAR'):'ROSHAR';
  const hasCognitiveExperience=cast.some(p=>p.id===identityId(selected)&&cognitiveExperience(p));
  $('viewCognitiveExperience').hidden=!hasCognitiveExperience;
- $('realmLegend').textContent=enabled?(dawnshardScene()?'Shadesmar superpuesto. Los marcadores translúcidos del capítulo corresponden a ubicaciones en Roshar.':'Shadesmar: visitantes de este capítulo y personajes cuya última referencia sigue en el plano cognitivo. El token translúcido señala su entrada desde Roshar.'):'Roshar. Los marcadores translúcidos indican referencias en Shadesmar. Activa la capa para ver el plano cognitivo.';
+ $('realmLegend').textContent=enabled?(nightReview?'La capa de Shadesmar muestra las presencias cognitivas del recuerdo. Desactívala para consultar las presencias en Roshar.':dawnshardScene()?'Shadesmar superpuesto. Los marcadores translúcidos del capítulo corresponden a ubicaciones en Roshar.':'Shadesmar: visitantes de este capítulo y personajes cuya última referencia sigue en el plano cognitivo. El token translúcido señala su entrada desde Roshar.'):'Roshar. Los marcadores translúcidos indican referencias en Shadesmar. Activa la capa para ver el plano cognitivo.';
  return {enabled,alpha};
 }
 const sourceFor=e=>data.sources[e.source]||'';
@@ -489,7 +613,7 @@ function renderAtlas(expandSelection){
  $('onlyChapterCharacters').setAttribute('aria-pressed',String(onlyChapterCharacters));
  $('onlyChapterCharacters').textContent='Solo personajes del capítulo: '+(onlyChapterCharacters?'Sí':'No');
  syncReadingControls();renderNightControls();
- $('skipFlashbacks').textContent='Omitir flashbacks: '+(skipFlashbacks?'Sí':'No');$('skipFlashbacks').setAttribute('aria-pressed',String(skipFlashbacks));
+ $('skipFlashbacks').textContent='Omitir recuerdos: '+(skipFlashbacks?'Sí':'No');$('skipFlashbacks').setAttribute('aria-pressed',String(skipFlashbacks));
  $('memoryView').hidden=nightReview||!scene.mixedFlashback||skipFlashbacks;$('memoryView').textContent=inMemory()?'Volver al presente':'Ver recuerdo';$('memoryView').setAttribute('aria-pressed',String(inMemory()));
  const memoryUnlocated=available.filter(p=>!mapEvidence(p));
  const visibleMemoryUnlocated=memoryUnlocated.filter(isVisible);
@@ -542,15 +666,15 @@ function renderAtlas(expandSelection){
   const isCurrent=nightReview||evidence.scene===scene.id;
   const death=lifeState(current);
   const state=isMemoryMarker(evidence)?'Referencia del pasado':evidence.kind==='vision'?'Visión · posición física sin precisar':evidence.kind==='remote'&&isCurrent?'Comunicación a distancia':isCurrent?'Referencia del capítulo':'Última ubicación conocida';
-  const intro=isMemoryMarker(evidence)?'Escena del pasado: no indica la ubicación del personaje en el presente narrativo.':evidence.status==='confirmed'?'Ubicación cotejada con el texto del libro.':evidence.review==='primary-text'?'Referencia de un adelanto autorizado del libro; pendiente de cotejo con tu edición.':evidence.review==='legacy-unverified'?'Referencia de muestra heredada del prototipo.':evidence.kind==='vision'?'La visión no desplaza físicamente al personaje a su escenario antiguo.':evidence.kind==='remote'&&isCurrent?'Una conversación por vinculacaña no implica viajar al campamento.':'Ubicación recogida en un resumen secundario; pendiente de cotejo con el libro.';
+  const intro=isMemoryMarker(evidence)?'Escena del pasado: no indica la ubicación del personaje en el presente narrativo.':evidence.status==='confirmed'?'Ubicación cotejada con el texto del libro.':evidence.review==='primary-text'?'Referencia de un adelanto autorizado del libro; pendiente de cotejo con tu edición.':evidence.review==='legacy-unverified'?'Referencia heredada, pendiente de cotejo.':evidence.kind==='vision'?'La visión no desplaza físicamente al personaje a su escenario antiguo.':evidence.kind==='remote'&&isCurrent?'Una conversación por vinculacaña no implica viajar al campamento.':'Ubicación recogida en un resumen secundario; pendiente de cotejo con el libro.';
   const url=sourceFor(evidence);
   const mapped=mapEvidence(current),fallbackNote=onlyChapterCharacters&&!chapterLocationAvailable(current)?'<p class="attention">No hay un punto documentado para este capítulo. El filtro no coloca la ubicación anterior como si fuera actual; la ficha conserva la última referencia conocida.</p>':mapped&&mapped.id!==evidence.id?'<p class="attention">'+(isPast(evidence)&&!isPast(mapped)?'Este capítulo muestra un recuerdo sin punto cartografiado. El mapa conserva la referencia del presente narrativo, no el lugar del recuerdo.<br>':'')+'Última ubicación conocida en el mapa: '+escapeHtml(mapped.place)+' ('+escapeHtml(scenes[index.get(mapped.scene)].label)+'). La referencia más reciente es '+escapeHtml(evidence.place)+', aún sin coordenadas. El marcador conserva el punto anterior; no confirma que siga allí.</p>':'';
   const experiences=(data.experiences||[]).filter(x=>x.characterId===current.id&&x.sceneId===scene.id);
   const entry=cognitiveExperience(current),entryNote=entry?'<p class="attention">En Shadesmar durante este episodio. '+(entry.entryAnchor?.xy?'Rombo representativo sobre el punto de entrada; el token de Roshar queda translúcido. No es una coordenada cognitiva confirmada.':'Punto de entrada sin localizar; no se inventan coordenadas para el representante.')+'</p>':'';
   const experienceNote=experiences.length?'<div class="evidence"><span class="eyebrow">Relato o experiencia</span>'+experiences.map(x=>'<p>'+escapeHtml(x.experiencedPlace)+'. '+escapeHtml(x.notes.join(' '))+'</p>').join('')+'</div>':'';
   const labels={pending:'Pendiente de confirmar',inferred:'Ubicación deducida',confirmed:'Confirmada en el texto',contested:'Ubicación en discusión'};
-  const documentation='<div class="evidence"><span class="tag">'+escapeHtml(labels[evidence.status]||evidence.status)+'</span><p>Referencia: '+escapeHtml(evidence.id)+'<br>Lugar: '+escapeHtml(evidence.placeId)+'</p><p>Plano: '+(realm(evidence)==='cognitive'?'Cognitivo · Shadesmar':'Físico · Roshar')+'</p><p>Marcador: '+(isRegional(evidence)?'anclaje regional aproximado; punto exacto pendiente':evidence.coordinatePrecision==='city-anchor'?'anclaje de ciudad; edificio sin precisar':evidence.coordinateStatus==='calibrated'?'calibrado':evidence.coordinateStatus==='unlocated'?'sin localizar':'pendiente de calibrar')+'</p>'+(evidence.needsConfirmation.length?'<p>Pendiente: '+evidence.needsConfirmation.map(escapeHtml).join(' ')+'</p>':'')+'</div>';
-  $('detail').innerHTML='<button id="closeDetail" class="detail-close" aria-label="Cerrar ficha del personaje">×</button><div><button id="openCharacterArchive" class="open-character-archive">Ver todo lo conocido y sus relaciones</button><span class="eyebrow">Ficha del personaje</span><div class="avatar" style="color:'+current.color+'">'+escapeHtml(current.initial)+'</div><h3>'+escapeHtml(characterName(current))+'</h3><span class="subtitle">'+escapeHtml(current.role)+'</span><div class="evidence"><span class="tag">'+escapeHtml(tierLabels[current.importance])+'</span><p>'+escapeHtml(current.importanceReason||'Clasificación editorial pendiente de revisar.')+'</p><small>Clasificación editorial para filtrar el reparto.</small></div><label>LOCALIZACIÓN DE LA REFERENCIA</label><div class="location">'+escapeHtml(evidence.place)+'</div>'+fallbackNote+'</div><div><label>ESTADO DE LA INFORMACIÓN</label><span class="tag">'+state+'</span><p>'+intro+'</p>'+(!isCurrent?'<p>Esta referencia pertenece a '+escapeHtml(scenes[index.get(evidence.scene)].label)+'. No confirma dónde está ahora.</p>':'')+(death&&isDeceased(current)?'<p class="attention" style="color:#ef6464">'+(death.state==='reported-dead'?'Dado por fallecido según la información comunicada.':'Fallecido según la información de este punto de lectura.')+' Fuente: '+escapeHtml(death.sourceIds.join(', '))+'.</p>':'')+documentation+entryNote+experienceNote+'<div class="evidence"><span class="eyebrow">Referencias y recuerdos conocidos</span><ol class="route">'+eventsFor(current).filter(e=>nightReview?isNightEvent(e)&&(nightPerspective==='all'||e.scene===nightPerspective):!inMemory()||e.scene===scene.id&&isPast(e)).map(e=>'<li><b>'+escapeHtml(scenes[index.get(e.scene)].label)+'</b><br>'+escapeHtml(e.place)+(e.retrospective?'<br><em>Precisado en '+escapeHtml(scenes[index.get(e.revealedAt.sceneId)].label)+'</em>':'')+(isPast(e)?'<br><em>Recuerdo'+(e.storyTime.relativeYearsBeforePresent!=null?' · hace '+escapeHtml(e.storyTime.relativeYearsBeforePresent)+' años':'')+'</em>':'')+'</li>').join('')+'</ol><p>Coordenadas provisionales. Las líneas unen referencias; no describen un camino confirmado.</p>'+(url?'<a href="'+escapeHtml(url)+'" target="_blank" rel="noopener">Consultar la fuente</a>':'<p>'+escapeHtml(evidence.locator||'Fuente del prototipo pendiente de revisión.')+'</p>')+'</div></div>';
+  const documentation='<div class="evidence"><span class="tag">'+escapeHtml(labels[evidence.status]||evidence.status)+'</span><p>Plano: '+(realm(evidence)==='cognitive'?'Cognitivo · Shadesmar':'Físico · Roshar')+'</p><p>Marcador: '+(isRegional(evidence)?'anclaje regional aproximado; punto exacto pendiente':evidence.coordinatePrecision==='city-anchor'?'anclaje de ciudad; edificio sin precisar':evidence.coordinateStatus==='calibrated'?'calibrado':evidence.coordinateStatus==='unlocated'?'sin localizar':'pendiente de calibrar')+'</p>'+(evidence.needsConfirmation.length?'<p>Pendiente: '+evidence.needsConfirmation.map(escapeHtml).join(' ')+'</p>':'')+'</div>';
+  $('detail').innerHTML='<button id="closeDetail" class="detail-close" aria-label="Cerrar ficha del personaje">×</button><div><button id="openCharacterArchive" class="open-character-archive">Ver todo lo conocido y sus relaciones</button><span class="eyebrow">Ficha del personaje</span><div class="avatar" style="color:'+current.color+'">'+escapeHtml(current.initial)+'</div><h3>'+escapeHtml(characterName(current))+'</h3><span class="subtitle">'+escapeHtml(current.role)+'</span><div class="evidence"><span class="tag">'+escapeHtml(tierLabels[current.importance])+'</span><p>'+escapeHtml(current.importanceReason||'Clasificación editorial pendiente de revisar.')+'</p><small>Clasificación editorial para filtrar el reparto.</small></div><label>LOCALIZACIÓN DE LA REFERENCIA</label><div class="location">'+escapeHtml(evidence.place)+'</div>'+fallbackNote+'</div><div><label>ESTADO DE LA INFORMACIÓN</label><span class="tag">'+state+'</span><p>'+intro+'</p>'+(!isCurrent?'<p>Esta referencia pertenece a '+escapeHtml(scenes[index.get(evidence.scene)].label)+'. No confirma dónde está ahora.</p>':'')+(death&&isDeceased(current)?'<p class="life-notice">'+(death.state==='reported-dead'?'Dado por fallecido según la información comunicada.':'Fallecido según la información de este punto de lectura.')+'<br><small>'+escapeHtml(sceneLabel(scenes[index.get(death.revealedAt.sceneId)]))+'</small></p>':'')+documentation+entryNote+experienceNote+'<div class="evidence"><span class="eyebrow">Referencias y recuerdos conocidos</span><ol class="route">'+eventsFor(current).filter(e=>nightReview?isNightEvent(e)&&(nightPerspective==='all'||e.scene===nightPerspective):!inMemory()||e.scene===scene.id&&isPast(e)).map(e=>'<li><b>'+escapeHtml(scenes[index.get(e.scene)].label)+'</b><br>'+escapeHtml(e.place)+(e.retrospective?'<br><em>Precisado en '+escapeHtml(scenes[index.get(e.revealedAt.sceneId)].label)+'</em>':'')+(isPast(e)?'<br><em>Recuerdo'+(e.storyTime.relativeYearsBeforePresent!=null?' · hace '+escapeHtml(e.storyTime.relativeYearsBeforePresent)+' años':'')+'</em>':'')+'</li>').join('')+'</ol><p>Coordenadas provisionales. Las líneas unen referencias; no describen un camino confirmado.</p>'+(url?'<a href="'+escapeHtml(url)+'" target="_blank" rel="noopener">Consultar la fuente</a>':'<p>'+escapeHtml(sceneLabel(scenes[index.get(evidence.revealedAt.sceneId)]))+'</p>')+'</div></div>';
  }
  $('unlocatedPeople').replaceChildren();
  const mentionedWithoutLocation=!inMemory()&&!scene.memoryEventId&&!$('showShadesmar').checked&&typeof relationshipPeople==='function'?relationshipPeople().filter(p=>!last(p)&&isVisible(p)&&characterName(p).toLocaleLowerCase('es').includes($('search').value.toLocaleLowerCase('es'))):[];
@@ -563,10 +687,10 @@ function renderAtlas(expandSelection){
  for(const plane of ['physical','cognitive']){
   const group=document.createElementNS(NS,'g');group.setAttribute('data-realm',plane);
   if(plane==='physical'){group.setAttribute('opacity',1);group.style.display='';}
-  if(plane==='cognitive'){group.setAttribute('opacity',mapLayers.enabled?1:0.45);group.setAttribute('data-projected-on-roshar',String(!mapLayers.enabled));}
+  if(plane==='cognitive'){group.setAttribute('opacity',mapLayers.enabled?1:projectionOpacity);group.setAttribute('data-projected-on-roshar',String(!mapLayers.enabled));}
   markerGroups[plane]=group;
  }
- const ghostGroup=document.createElementNS(NS,'g');ghostGroup.setAttribute('data-realm','physical-entry');ghostGroup.setAttribute('opacity',data.experiencePresentation?.physicalGhostOpacity??0.28);markerGroups.entryGhost=ghostGroup;$('markers').append(markerGroups.physical,ghostGroup,markerGroups.cognitive);
+ const ghostGroup=document.createElementNS(NS,'g');ghostGroup.setAttribute('data-realm','physical-entry');ghostGroup.setAttribute('opacity',physicalEntryOpacity);markerGroups.entryGhost=ghostGroup;$('markers').append(markerGroups.physical,ghostGroup,markerGroups.cognitive);
  if(current&&evidence&&following&&isVisible(current)&&chapterLocationAvailable(current)&&inDisplayedRealm(current)&&!nightReview){
   const routeEvidence=mapEvidence(current)||evidence;
   let previous=null,previousRealm=null;
@@ -591,7 +715,11 @@ function renderAtlas(expandSelection){
   return !entry||Boolean(entry.entryAnchor?.xy);
  });
  const representatives=mapLayers.enabled?plotted.map(cognitiveRepresentative).filter(Boolean):[];
- mapClusters=clusterCharacters([...plotted,...representatives]);
+ // In the shared memory, the cognitive visit and the Roshar reference are shown in separate layers.
+ const mappedPeople=nightReview&&representatives.length
+  ? plotted.filter(p=>!representatives.some(r=>markerOwner(r)===p.id))
+  : plotted;
+ mapClusters=clusterCharacters([...mappedPeople,...representatives]);
  const activeKeys=new Set(mapClusters.filter(c=>c.members.length>1).map(c=>c.key));
  for(const key of expandedClusters)if(!activeKeys.has(key))expandedClusters.delete(key);
  if(expandSelection&&detailOpen&&current&&isVisible(current)){
@@ -605,25 +733,33 @@ function renderAtlas(expandSelection){
  }
  const sharedClusters=document.createElementNS(NS,'g');
  sharedClusters.setAttribute('data-realm','mixed');
- $('markers').append(sharedClusters);
+ const selectedProjection=document.createElementNS(NS,'g');
+ selectedProjection.setAttribute('data-marker-layer','selected-projection');
+ selectedProjection.setAttribute('opacity',selectedProjectionOpacity);
+ $('markers').append(sharedClusters,selectedProjection);
  const visiblePeople=[];
  const matrix=data.mapPresentation?.atlasToBase||[1,0,0,1,0,0];
+ const offsets=counterOffsets(mapClusters,mapLayers,matrix);
  let openMapGroup=null;
+ const selectedOwner=detailOpen?identityId(selected):null;
  function addMarkerPosition(p,dx,dy,displaced){
-  const e=mapEvidence(p);
+  const e=mapEvidence(p),group=markerGroup(markerGroups,p);
+  const projected=group===ghostGroup||!mapLayers.enabled&&(realm(e)==='cognitive'||cognitiveExperience(p));
+  const layer=projected&&selectedOwner===markerOwner(p)?selectedProjection:group;
   let leader=null,anchor=null;
   if(displaced){
-   leader=document.createElementNS(NS,'path');leader.setAttribute('stroke',markerColor(p));leader.setAttribute('stroke-width','1');leader.setAttribute('vector-effect','non-scaling-stroke');leader.setAttribute('opacity','.75');leader.setAttribute('fill','none');leader.setAttribute('pointer-events','none');markerGroup(markerGroups,p).append(leader);
-   anchor=document.createElementNS(NS,'circle');anchor.setAttribute('cx',e.xy[0]);anchor.setAttribute('cy',e.xy[1]);anchor.setAttribute('fill',markerColor(p));anchor.setAttribute('pointer-events','none');markerGroup(markerGroups,p).append(anchor);
+   leader=document.createElementNS(NS,'path');leader.setAttribute('stroke',markerColor(p));leader.setAttribute('stroke-width','1');leader.setAttribute('vector-effect','non-scaling-stroke');leader.setAttribute('opacity','.75');leader.setAttribute('fill','none');leader.setAttribute('pointer-events','none');layer.append(leader);
+   anchor=document.createElementNS(NS,'circle');anchor.setAttribute('cx',e.xy[0]);anchor.setAttribute('cy',e.xy[1]);anchor.setAttribute('fill',markerColor(p));anchor.setAttribute('pointer-events','none');layer.append(anchor);
   }
-  positions.set(p.id,{xy:e.xy,dx,dy,leader,anchor});visiblePeople.push(p);
+  positions.set(p.id,{xy:e.xy,dx,dy,leader,anchor,layer});visiblePeople.push(p);
  }
  for(const cluster of mapClusters){
   const {members,xy,key}=cluster,n=members.length,expanded=expandedClusters.has(key),large=n>mapGroupThreshold;
   if(n>1){
    const g=document.createElementNS(NS,'g');g.classList.add('marker');g.setAttribute('data-cluster-key',key);g.setAttribute('data-cluster-count',n);g.setAttribute('data-marker-kind',members.every(p=>p.representativeExperience)?'cognitive-representative':'reference');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-expanded',String(expanded));
    const deadCount=members.filter(isDeceased).length;g.setAttribute('data-deceased-count',deadCount);
-   const focused=(detailOpen||(large&&expanded))?members.filter(p=>markerOwner(p)===identityId(selected)):[];
+   const highlight=large&&expanded&&selectedOwner&&(expandSelection||mapGroup?.key===key&&mapGroup.highlightedOwner===selectedOwner);
+   const focused=highlight?members.filter(p=>markerOwner(p)===selectedOwner):[];
    const projection=cluster.realm==='mixed'?' · Roshar y Shadesmar':cluster.realm==='cognitive'&&!mapLayers.enabled?' · Referencias en Shadesmar':'';
    const name=large?mapGroupName(members):members.map(p=>characterName(p)).join(', ');
    const action=large?(expanded?'Cerrar ficha de lugar':'Abrir ficha de lugar'):(expanded?'Contraer':'Desplegar');
@@ -631,7 +767,7 @@ function renderAtlas(expandSelection){
    if(large){
     g.setAttribute('data-cluster-presentation','list');
     g.setAttribute('aria-controls','mapGroupPanel');
-    if(expanded&&!openMapGroup)openMapGroup={key,name,members};
+    if(expanded&&!openMapGroup)openMapGroup={key,name,members,highlightedOwner:focused.length?selectedOwner:null};
    }
    const smallOpen=expanded&&!large;
    g.innerHTML='<title>'+escapeHtml(action+projection+': '+name)+'</title><circle r="'+(smallOpen?16:23)+'" fill="#162d3a" stroke="'+(deadCount===n?'#ef6464':focused.length||expanded&&large?'#fff1c6':'#c4a572')+'" stroke-width="3"/><text text-anchor="middle" dy="5" fill="#fff1c6" font-size="16" font-weight="700">'+(smallOpen?'−':n)+'</text>';
@@ -644,10 +780,23 @@ function renderAtlas(expandSelection){
    };
    if(deadCount)g.innerHTML+='<circle cx="19" cy="-19" r="10" fill="#7f252c" stroke="#ef6464"/><text x="19" y="-15" text-anchor="middle" fill="#fff" font-size="11">'+deadCount+'</text>';
    g.onclick=toggle;g.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();toggle();}};
-   (cluster.realm==='mixed'?sharedClusters:markerGroup(markerGroups,members[0])).append(g);mapPins.push({g,xy,dx:0,dy:0});
+   const group=cluster.realm==='mixed'?sharedClusters:markerGroup(markerGroups,members[0]);
+   const [dx,dy]=offsets.get(key)||[0,0];
+   let leader=null,anchor=null;
+   if(dx||dy){
+    leader=document.createElementNS(NS,'path');
+    leader.setAttribute('stroke','#efd3a1');leader.setAttribute('stroke-width','1.2');
+    leader.setAttribute('vector-effect','non-scaling-stroke');leader.setAttribute('fill','none');
+    leader.setAttribute('pointer-events','none');leader.setAttribute('aria-hidden','true');
+    anchor=document.createElementNS(NS,'circle');
+    anchor.setAttribute('cx',xy[0]);anchor.setAttribute('cy',xy[1]);anchor.setAttribute('fill','#efd3a1');
+    anchor.setAttribute('stroke','#162d3a');anchor.setAttribute('stroke-width','1');
+    anchor.setAttribute('vector-effect','non-scaling-stroke');anchor.setAttribute('pointer-events','none');
+    anchor.setAttribute('aria-hidden','true');group.append(leader,anchor);
+   }
+   group.append(g);mapPins.push({g,xy,dx,dy,leader,anchor});
    if(large){
-    const screenY=(matrix[1]*xy[0]+matrix[3]*xy[1]+matrix[5])*zoom+350*(1-zoom)+panY;
-    focused.forEach((p,i)=>addMarkerPosition(p,focused.length===1?0:(i%2===0?-34:34),screenY<100?59:-60,true));
+    for(const [person,markerX,markerY] of focusedBadgeOffsets(cluster,focused,offsets,matrix))addMarkerPosition(person,markerX,markerY,true);
     continue;
    }
    if(!expanded)continue;
@@ -655,8 +804,7 @@ function renderAtlas(expandSelection){
   if(n===1){addMarkerPosition(members[0],0,0,false);continue;}
   const factor=zoom*atlasScale;
   const outerRadius=Math.max(68,n*52/(2*Math.PI));
-  const screenX=(matrix[0]*xy[0]+matrix[2]*xy[1]+matrix[4])*zoom+500*(1-zoom)+panX;
-  const screenY=(matrix[1]*xy[0]+matrix[3]*xy[1]+matrix[5])*zoom+350*(1-zoom)+panY;
+  const [screenX,screenY]=mapScreenPoint(xy,matrix);
   const margin=outerRadius+32,shiftX=Math.max(margin,Math.min(1000-margin,screenX))-screenX,shiftY=Math.max(margin,Math.min(700-margin,screenY))-screenY;
   const determinant=matrix[0]*matrix[3]-matrix[1]*matrix[2];
   const center=[xy[0]+(matrix[3]*shiftX-matrix[2]*shiftY)/determinant/zoom,xy[1]+(-matrix[1]*shiftX+matrix[0]*shiftY)/determinant/zoom];
@@ -671,14 +819,14 @@ function renderAtlas(expandSelection){
   const e=mapEvidence(p),pin=positions.get(p.id),fallback=!p.representativeExperience&&e.id!==last(p).id;
   const g=document.createElementNS(NS,'g');mapPins.push({...pin,g});
   g.onmouseenter=()=>raiseMarker(g);g.onfocus=()=>raiseMarker(g);
-  g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',characterName(p)+' — '+e.place);g.classList.add('marker');if(isMemoryMarker(e))g.classList.add('memory-marker');g.setAttribute('data-realm',realm(e));g.setAttribute('data-character-id',markerOwner(p));g.setAttribute('aria-pressed',String(detailOpen&&markerOwner(p)===identityId(selected)));g.setAttribute('data-marker-kind',p.representativeExperience?'cognitive-representative':'reference');if(!p.representativeExperience&&cognitiveExperience(p)){g.setAttribute('data-entry-ghost','true');if(!$('showShadesmar').checked)g.setAttribute('opacity',data.experiencePresentation?.physicalGhostOpacity??0.28);}g.setAttribute('data-life-state',lifeState(p)?.state||'not-reported-dead');g.setAttribute('data-location-state',fallback?'last-mapped':'latest-reference');if(fallback)g.setAttribute('aria-label',characterName(p)+' · Referencia cartografiada: '+e.place+' · Referencia más reciente sin coordenadas: '+last(p).place);
+  g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',characterName(p)+' — '+e.place);g.classList.add('marker');if(isMemoryMarker(e))g.classList.add('memory-marker');g.setAttribute('data-realm',realm(e));g.setAttribute('data-character-id',markerOwner(p));g.setAttribute('aria-pressed',String(detailOpen&&markerOwner(p)===identityId(selected)));g.setAttribute('data-marker-kind',p.representativeExperience?'cognitive-representative':'reference');if(!p.representativeExperience&&cognitiveExperience(p)){g.setAttribute('data-entry-ghost','true');if(!mapLayers.enabled&&pin.layer!==selectedProjection)g.setAttribute('opacity',physicalEntryOpacity);}g.setAttribute('data-life-state',lifeState(p)?.state||'not-reported-dead');g.setAttribute('data-location-state',fallback?'last-mapped':'latest-reference');if(fallback)g.setAttribute('aria-label',characterName(p)+' · Referencia cartografiada: '+e.place+' · Referencia más reciente sin coordenadas: '+last(p).place);
   const projected=realm(e)==='cognitive'&&!mapLayers.enabled;
   if(projected)g.setAttribute('aria-label',characterName(p)+' · Referencia en Shadesmar: '+e.place+(fallback?' · Último punto cartografiado':''));
   const title=escapeHtml((projected?'Referencia en Shadesmar proyectada sobre Roshar. ':'')+(isMemoryMarker(e)?'RECUERDO. ':'')+(p.representativeExperience?'Representante en Shadesmar sobre el punto de entrada en Roshar; no es una coordenada cognitiva confirmada. ':'')+(fallback?'Referencia cartografiada ('+scenes[index.get(e.scene)].label+'). Referencia actual sin coordenadas: '+last(p).place+'. ':'')+characterName(p)+' — '+e.place+' · '+(isRegional(e)?'Región aproximada: '+e.coordinateAnchorName:e.coordinateStatus==='calibrated'?'Punto calibrado':'Ubicación provisional'));
   const badge=realm(e)==='cognitive'?'<path d="M0 -22L22 0L0 22L-22 0Z"':'<circle r="19"';
   g.innerHTML='<title>'+title+'</title>'+(isMemoryMarker(e)?'<path d="M-27 -20L-27 -27L-20 -27M20 -27L27 -27L27 -20M27 20L27 27L20 27M-20 27L-27 27L-27 20" fill="none" stroke="#c7a4ff" stroke-width="2"/>':'')+(isRegional(e)?'<circle r="29" fill="none" stroke="'+markerColor(p)+'" stroke-dasharray="2 5" opacity=".65"/>':'')+(detailOpen&&markerOwner(p)===identityId(selected)?'<circle class="selection-ring" r="25" fill="none" stroke="#fff1c6" stroke-width="2"'+(fallback||e.scene!==scene.id?' stroke-dasharray="4 3"':'')+'/>':'')+badge+' fill="#10212a" stroke="'+markerColor(p)+'" stroke-width="2.5"'+(fallback||e.scene!==scene.id?' stroke-dasharray="4 3"':'')+'/><text text-anchor="middle" dy="4" fill="'+markerColor(p)+'" font-family="system-ui" font-weight="700" font-size="12">'+escapeHtml(markerCode(p))+'</text><text class="marker-name'+(detailOpen&&markerOwner(p)===identityId(selected)?' selected-name':'')+'" text-anchor="middle" y="-31" fill="#fff1d6" font-size="13" style="paint-order:stroke;stroke:#10212a;stroke-width:5;stroke-linejoin:round">'+escapeHtml(characterName(p))+'</text>';
   g.onclick=ev=>{ev?.stopPropagation?.();focusCharacter(markerOwner(p));};g.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation?.();focusCharacter(markerOwner(p));}};
-  markerGroup(markerGroups,p).append(g);
+  pin.layer.append(g);
  }
  const closeButton=$('closeDetail');if(closeButton)closeButton.onclick=closeCharacter;
  if(current&&evidence&&typeof showAtlasView==='function')$('openCharacterArchive').onclick=()=>showAtlasView('relationships');
