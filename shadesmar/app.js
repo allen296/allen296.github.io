@@ -208,7 +208,7 @@ function identityId(id){
  if(!cache.has(id))cache.set(id,resolveIdentityId(id));
  return cache.get(id);
 }
-function resolveIdentityId(id){const seen=new Set();let current=id;while(!seen.has(current)){seen.add(current);const link=(data.identityAliases||[]).find(x=>x.from===current&&index.get(x.revealedAt.sceneId)<=step);if(!link)break;current=link.to;}return current;}
+function resolveIdentityId(id){const seen=new Set();let current=id;while(!seen.has(current)){seen.add(current);const link=(data.identityAliases||[]).find(x=>x.from===current&&x.status!=='rejected'&&index.get(x.revealedAt.sceneId)<=step);if(!link)break;current=link.to;}return current;}
 function characterName(p){
  const cache=renderMemo?.names;
  if(!cache)return resolveCharacterName(p);

@@ -6225,6 +6225,7 @@
     ],
     "wat-chapter-9": [
       "adolin",
+      "azimir-fused-return-wat40",
       "drehy",
       "kaladin",
       "shallan",
@@ -6814,7 +6815,8 @@
       "navani",
       "pralla-wat55",
       "venli",
-      "wat-fifth-day-letter-voice"
+      "wat-fifth-day-letter-voice",
+      "white-comet-spren"
     ],
     "wat-chapter-56": [
       "deti-wat56",
@@ -6855,7 +6857,8 @@
       "thude",
       "venli",
       "wat-fifth-day-letter-voice",
-      "wat-wind-speaker"
+      "wat-wind-speaker",
+      "white-comet-spren"
     ],
     "wat-chapter-59": [
       "athszen-wat59",
@@ -6880,6 +6883,7 @@
       "thude",
       "venli",
       "wat-fifth-day-letter-voice",
+      "white-comet-spren",
       "zabra-wat60"
     ],
     "wat-chapter-61": [
@@ -7065,7 +7069,8 @@
       "szeth-highspren-rowi7",
       "thude",
       "thundercloud-wat70",
-      "venli"
+      "venli",
+      "white-comet-spren"
     ],
     "wat-chapter-71": [
       "crescent-scar-stranger",
@@ -7201,6 +7206,7 @@
       "thundercloud-wat70",
       "venli",
       "wat-seventh-day-epigraph-voice",
+      "white-comet-spren",
       "winn-wat74"
     ],
     "wat-chapter-79": [
@@ -7421,6 +7427,7 @@
       "talenel",
       "thude",
       "venli",
+      "white-comet-spren",
       "winn-wat74",
       "wit",
       "zeenid-wat27"
@@ -7576,6 +7583,7 @@
       "thude",
       "thundercloud-wat70",
       "venli",
+      "white-comet-spren",
       "zenaz-wat80"
     ],
     "wat-chapter-102": [
@@ -7719,6 +7727,7 @@
       "thundercloud-wat70",
       "tslamfn-wat112",
       "venli",
+      "white-comet-spren",
       "zenaz-wat80"
     ],
     "wat-chapter-113": [
@@ -7797,6 +7806,7 @@
       "thude",
       "thundercloud-wat70",
       "venli",
+      "white-comet-spren",
       "zenaz-wat80"
     ],
     "wat-chapter-119": [
@@ -8176,6 +8186,7 @@
       "taravangian",
       "thude",
       "venli",
+      "white-comet-spren",
       "wind-truth-book-author-wat"
     ],
     "wat-chapter-138": [
@@ -8365,6 +8376,7 @@
       "teshav",
       "thude",
       "venli",
+      "white-comet-spren",
       "wind-truth-book-author-wat",
       "wit"
     ],
@@ -8609,6 +8621,10 @@
         "characterRevealedAt": {
           "bookId": "ob",
           "sceneId": "ob-interlude-3"
+        },
+        "retiredAt": {
+          "bookId": "wat",
+          "sceneId": "wat-chapter-55"
         }
       },
       {
@@ -8857,6 +8873,10 @@
         "characterRevealedAt": {
           "bookId": "wor",
           "sceneId": "wor-interlude-11"
+        },
+        "retiredAt": {
+          "bookId": "wat",
+          "sceneId": "wat-chapter-55"
         }
       },
       {
@@ -8885,7 +8905,12 @@
       },
       {
         "id": "spren-person-venli-light-obi6",
-        "section": "spren-individuals"
+        "section": "spren-individuals",
+        "characterId": "white-comet-spren",
+        "characterRevealedAt": {
+          "bookId": "wat",
+          "sceneId": "wat-chapter-55"
+        }
       },
       {
         "id": "spren-person-kholinar-shrieking-phenomenon-ob62",
@@ -32972,6 +32997,194 @@
       "primaryLocator": "Palabras radiantes, capítulo 88, pregunta de Mraize sobre el hermano de Shallan. Juramentada, capítulo 39, carta que identifica a Helaran y lo presenta como acólito de los Rompedores del Cielo.",
       "notes": [
         "Mraize promete información sobre el hermano aludido en Palabras radiantes 88. Nombra a Helaran en Juramentada 22 al ofrecer información, y en la carta de Juramentada 39 precisa su vínculo con los Rompedores del Cielo."
+      ]
+    },
+    {
+      "id": "revision320-identity-chanaranach-temple",
+      "from": "chanaranach-temple-name-pr77",
+      "to": "chan-arach-story",
+      "revealedAt": {
+        "bookId": "wor",
+        "sceneId": "wor-chapter-77"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary297-heralds-wor-chapter-77"
+      ],
+      "primaryLocator": "Palabras radiantes, capítulo 77. Shallan describe el mural del templo dedicado a Chanaranach en Sedetormenta.",
+      "notes": [
+        "La ficha creada para la mención del templo se reúne con la de la Heraldo en el corte en que aparece el pasaje."
+      ]
+    },
+    {
+      "id": "revision321-identity-sadees-sunmaker-ob11",
+      "from": "sadees-sunmaker-ob11",
+      "to": "sunmaker",
+      "revealedAt": {
+        "bookId": "ob",
+        "sceneId": "ob-chapter-11"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary191-ob11"
+      ],
+      "primaryLocator": "Juramentada 11. Gavilar atribuye la espada al Hacedor de Soles y Dalinar lo identifica como Sadees."
+    },
+    {
+      "id": "revision321-identity-dai-gonarthis-ob113",
+      "from": "dai-gonarthis-ob113",
+      "to": "dai-gonarthis",
+      "revealedAt": {
+        "bookId": "ob",
+        "sceneId": "ob-chapter-113"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary111-wok-continuous",
+        "primary227-ob113"
+      ],
+      "primaryLocator": "El camino de los reyes 67 nombra a Dai-gonarthis. Juramentada 113 vuelve a mencionarlo en una hipótesis de Hessi sobre el noveno Deshecho y Aimia."
+    },
+    {
+      "id": "revision321-identity-yokska-row11",
+      "from": "yokska-row11",
+      "to": "yokska-ob61",
+      "revealedAt": {
+        "bookId": "row",
+        "sceneId": "row-chapter-11"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary207-ob62",
+        "primary252-row-11"
+      ],
+      "primaryLocator": "Juramentada 62 presenta por nombre a la sastra de Adolin en Kholinar. En El ritmo de la guerra 11, Yokska cuenta que vestía a príncipes y ojos claros."
+    },
+    {
+      "id": "revision321-identity-el-mentioned-row60",
+      "from": "el-mentioned-row60",
+      "to": "el-epigraph-row99",
+      "revealedAt": {
+        "bookId": "row",
+        "sceneId": "row-chapter-99"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary272-row-60",
+        "primary278-row-99"
+      ],
+      "primaryLocator": "En el epígrafe de El ritmo de la guerra 60 se pregunta por El porque no lleva título. Las Meditaciones de El en el capítulo 99 vinculan ese nombre con la pérdida del título."
+    },
+    {
+      "id": "revision321-identity-mosaic-wat7",
+      "from": "mosaic-wat7",
+      "to": "vathah-cryptic-row22",
+      "revealedAt": {
+        "bookId": "wat",
+        "sceneId": "wat-chapter-7"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary265-row-26",
+        "primary294-wat-7"
+      ],
+      "primaryLocator": "El ritmo de la guerra 26 presenta a Mosaico como la críptica de Vathah. Viento y verdad 7 los muestra juntos y vuelve a identificarla como su spren."
+    },
+    {
+      "id": "revision321-identity-abidi-wat84",
+      "from": "abidi-wat84",
+      "to": "azimir-fused-return-wat40",
+      "revealedAt": {
+        "bookId": "wat",
+        "sceneId": "wat-chapter-84"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary294-wat-9",
+        "primary299-wat-40",
+        "primary300-wat-41",
+        "primary304-wat-84"
+      ],
+      "primaryLocator": "Abidi se presenta ante Shallan en Viento y verdad 9. Adolin reconoce al Celestial de Shadesmar en el capítulo 40, vuelve a enfrentarse a él en el 41 y se lo nombra con el mismo título en el 84."
+    },
+    {
+      "id": "revision321-identity-tukks-ob91",
+      "from": "tukks-ob91",
+      "to": "tukk",
+      "revealedAt": {
+        "bookId": "ob",
+        "sceneId": "ob-chapter-91"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary111-wok-continuous",
+        "primary218-ob91"
+      ],
+      "primaryLocator": "El camino de los reyes 27 recuerda a Tukk dando instrucción a Kaladin en el ejército de Amaram. Juramentada 91 lo llama Tukks en otro recuerdo del mismo periodo de entrenamiento."
+    },
+    {
+      "id": "revision321-identity-tashi-name-ed3",
+      "from": "tashi-name-ed3",
+      "to": "ishar-mentioned",
+      "revealedAt": {
+        "bookId": "row",
+        "sceneId": "row-chapter-101"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary175-ed-prologue-1-3",
+        "primary278-row-101"
+      ],
+      "primaryLocator": "Danzante del Filo 3 presenta a Tashi como protector de los tashikkis. En El ritmo de la guerra 101 se dice expresamente que los azishianos llaman Tashi a Ishar."
+    },
+    {
+      "id": "revision321-identity-tukar-godking-reference-ed3",
+      "from": "tukar-godking-reference-ed3",
+      "to": "tezim",
+      "revealedAt": {
+        "bookId": "edgedancer",
+        "sceneId": "ed-chapter-3"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary111-wok-continuous",
+        "primary175-ed-prologue-1-3"
+      ],
+      "primaryLocator": "El camino de los reyes 54 nombra a Tezim como dios-sacerdote que gobierna Tukar en el conflicto con Emul. Danzante del Filo 3 se refiere al gobernante de Tukar en esa misma guerra."
+    },
+    {
+      "id": "revision321-identity-eshonai-comet-i11",
+      "from": "eshonai-comet-i11",
+      "to": "white-comet-spren",
+      "revealedAt": {
+        "bookId": "wat",
+        "sceneId": "wat-chapter-55"
+      },
+      "status": "confirmed",
+      "sourceIds": [
+        "primary149-wor51-52",
+        "primary197-ob-i3",
+        "primary280-row-117",
+        "primary301-wat-55"
+      ],
+      "primaryLocator": "Palabras radiantes I-11 muestra al cometa de Eshonai. En Juramentada I-3, Venli lo ve junto a su cuerpo. El ritmo de la guerra 117 muestra el último encuentro de Eshonai con el spren. En Viento y verdad 55, Venli dice que Timbre las eligió a las dos."
+    },
+    {
+      "id": "revision322-identity-bethan-bethab",
+      "from": "bethan-notes-pr24",
+      "to": "bethab",
+      "revealedAt": {
+        "bookId": "wor",
+        "sceneId": "wor-chapter-24"
+      },
+      "status": "inferred",
+      "sourceIds": [
+        "primary111-wok-continuous",
+        "primary130-wor-21-24"
+      ],
+      "primaryLocator": "Palabras radiantes, capítulo 24, notas de Jasnah sobre los altos príncipes. El camino de los reyes, capítulos 15 y 28, ya usa la grafía Bethab para el alto príncipe.",
+      "notes": [
+        "La mención aislada «Bethan» se trata como una variante de grafía del alto príncipe Bethab."
       ]
     }
   ],
@@ -131373,7 +131586,7 @@
       "id": "ob78-fact-white-comet-spren-13",
       "characterId": "white-comet-spren",
       "kind": "background",
-      "text": "Surge bajo el cuerpo y deja una estela blanca. Su identidad queda abierta.",
+      "text": "Venli ve asomar un spren de debajo del cuerpo de Eshonai. Al volar, deja anillos blancos y una estela luminosa.",
       "revealedAt": {
         "bookId": "ob",
         "sceneId": "ob-interlude-3"
@@ -131384,7 +131597,8 @@
       ],
       "status": "confirmed",
       "supersedes": [],
-      "primaryLocator": "Juramentada, EPUB español, OEBPS/Text/1-3.Ritmo.xhtml. Surge bajo el cuerpo y deja una estela blanca. Su identidad queda abierta."
+      "primaryLocator": "Juramentada, interludio I-3. Venli ve al spren asomar debajo del cuerpo de Eshonai.",
+      "readingLocator": "Juramentada, interludio I-3. Venli ve al spren asomar debajo del cuerpo de Eshonai."
     },
     {
       "id": "ob78-fact-sakin-husband-1-14",
@@ -143729,7 +143943,7 @@
       "id": "primary130-fact-bethan-notes-pr24",
       "characterId": "bethan-notes-pr24",
       "kind": "background",
-      "text": "Las notas que lee Shallan citan a Bethan entre los altos príncipes. No se fusiona por similitud ortográfica con Bethab sin documentar esa correspondencia.",
+      "text": "Las notas de Jasnah sobre los altos príncipes mencionan a Bethab con la grafía «Bethan».",
       "revealedAt": {
         "bookId": "wor",
         "sceneId": "wor-chapter-24"
@@ -143738,8 +143952,8 @@
         "primary130-wor-21-24"
       ],
       "status": "confirmed",
-      "primaryLocator": "Palabras radiantes, EPUB español aportado, capítulo 24; líneas 13587 de la extracción de 52283 líneas. Las notas que lee Shallan citan a Bethan entre los altos príncipes. No se fusiona por similitud ortográfica con Bethab sin documentar esa correspondencia.",
-      "readingLocator": "Palabras radiantes, EPUB español aportado, capítulo 24; líneas 13587 de la extracción de 52283 líneas. Las notas que lee Shallan citan a Bethan entre los altos príncipes. No se fusiona por similitud ortográfica con Bethab sin documentar esa correspondencia.",
+      "primaryLocator": "Palabras radiantes, capítulo 24. Shallan lee qué piensa Jasnah de Thanadal, Bethab y Sebarial.",
+      "readingLocator": "Palabras radiantes, capítulo 24, notas de Jasnah sobre los altos príncipes.",
       "supersedes": []
     },
     {
@@ -148489,7 +148703,7 @@
       "id": "primary152-comet-reference",
       "characterId": "eshonai-comet-i11",
       "kind": "background",
-      "text": "Eshonai intenta espantarlo mientras sube a la torre. No se revela nombre propio ni se confirma identidad con otro spren de aspecto semejante.",
+      "text": "Un spren luminoso con aspecto de cometa sigue a Eshonai mientras sube a la torre.",
       "revealedAt": {
         "bookId": "wor",
         "sceneId": "wor-interlude-11"
@@ -148499,8 +148713,8 @@
       ],
       "status": "confirmed",
       "supersedes": [],
-      "primaryLocator": "EPUB español aportado, OEBPS/Text/I3_011.xhtml: pequeño spren como cometa que sigue a Eshonai en la torre y sale de su mano.",
-      "readingLocator": "EPUB español aportado, OEBPS/Text/I3_011.xhtml: pequeño spren como cometa que sigue a Eshonai en la torre y sale de su mano."
+      "primaryLocator": "Palabras radiantes, interludio I-11. Un spren de luz sigue a Eshonai y ella intenta espantarlo al subir a la torre.",
+      "readingLocator": "Palabras radiantes, interludio I-11. Un spren de luz sigue a Eshonai y ella intenta espantarlo al subir a la torre."
     },
     {
       "id": "primary153-rin-davar-captain-pr61-61",
@@ -150801,17 +151015,18 @@
       "id": "primary160-chanaranach-temple-name-pr77-77",
       "characterId": "chanaranach-temple-name-pr77",
       "kind": "background",
-      "text": "Nombre del templo al que pertenece un mural recreado desde referencias de Sedetormenta; no se añade presencia ni correspondencia nominal por parecido.",
+      "text": "Shallan recrea un mural exterior del templo dedicado a Chanaranach en Sedetormenta.",
       "revealedAt": {
         "bookId": "wor",
         "sceneId": "wor-chapter-77"
       },
       "sourceIds": [
-        "primary160-wor76-80"
+        "primary160-wor76-80",
+        "primary297-heralds-wor-chapter-77"
       ],
       "status": "confirmed",
-      "primaryLocator": "EPUB español aportado, OEBPS/Text/05_077.xhtml. Nombre del templo al que pertenece un mural recreado desde referencias de Sedetormenta; no se añade presencia ni correspondencia nominal por parecido.",
-      "readingLocator": "EPUB español aportado, OEBPS/Text/05_077.xhtml. Nombre del templo al que pertenece un mural recreado desde referencias de Sedetormenta; no se añade presencia ni correspondencia nominal por parecido.",
+      "primaryLocator": "Palabras radiantes, capítulo 77. Shallan describe el mural del templo dedicado a Chanaranach en Sedetormenta.",
+      "readingLocator": "Palabras radiantes, capítulo 77. Shallan describe el mural del templo dedicado a Chanaranach en Sedetormenta.",
       "supersedes": []
     },
     {
@@ -174857,7 +175072,7 @@
     },
     {
       "status": "confirmed",
-      "primaryLocator": "Viento y verdad, EPUB español, OEBPS/Text/7.Hojas.xhtml. Spren de Felt, nombrado al despedirse la expedición.",
+      "primaryLocator": "Viento y verdad, capítulo 7, práctica en la orilla del océano de cuentas.",
       "sourceIds": [
         "primary294-wat-7"
       ],
@@ -174868,8 +175083,9 @@
         "sceneId": "wat-chapter-7"
       },
       "kind": "background",
-      "text": "Spren de Felt, nombrado al despedirse la expedición.",
-      "supersedes": []
+      "text": "Mosaico acompaña a Vathah mientras practica con las cuentas y conversa con Shallan antes de la partida.",
+      "supersedes": [],
+      "readingLocator": "Viento y verdad, capítulo 7, práctica en la orilla del océano de cuentas."
     },
     {
       "status": "confirmed",
@@ -176633,7 +176849,7 @@
     },
     {
       "status": "confirmed",
-      "primaryLocator": "Viento y verdad, EPUB español, OEBPS/Text/40.Tallo.xhtml. Adolin reconoce al Celestial al que había herido en Shadesmar. Su nombre no consta en el pasaje.",
+      "primaryLocator": "Viento y verdad, capítulo 40. Adolin reconoce por sus rasgos al Celestial al que hirió en Shadesmar.",
       "sourceIds": [
         "primary299-wat-40"
       ],
@@ -176644,8 +176860,9 @@
         "sceneId": "wat-chapter-40"
       },
       "kind": "background",
-      "text": "Adolin reconoce al Celestial al que había herido en Shadesmar. Su nombre no consta en el pasaje.",
-      "supersedes": []
+      "text": "Adolin reconoce en Azimir al Celestial al que hirió en Shadesmar.",
+      "supersedes": [],
+      "readingLocator": "Viento y verdad, capítulo 40. Adolin reconoce por sus rasgos al Celestial al que hirió en Shadesmar."
     },
     {
       "status": "confirmed",
@@ -186522,6 +186739,40 @@
         "primary172-helaran-skybreakers88",
         "audit173-shallan-brother-skybreakers-reference-pr88"
       ]
+    },
+    {
+      "id": "revision321-abidi-first-name",
+      "characterId": "azimir-fused-return-wat40",
+      "kind": "background",
+      "text": "Un Celestial se presenta ante Shallan en Shadesmar como Abidi el Monarca.",
+      "revealedAt": {
+        "bookId": "wat",
+        "sceneId": "wat-chapter-9"
+      },
+      "sourceIds": [
+        "primary294-wat-9"
+      ],
+      "status": "confirmed",
+      "primaryLocator": "Viento y verdad, capítulo 9, ataque en Shadesmar. El Celestial se presenta ante Shallan como Abidi el Monarca.",
+      "readingLocator": "Viento y verdad, capítulo 9, ataque en Shadesmar. El Celestial se presenta ante Shallan como Abidi el Monarca.",
+      "supersedes": []
+    },
+    {
+      "id": "revision321-timbre-eshonai",
+      "characterId": "white-comet-spren",
+      "kind": "background",
+      "text": "Venli recuerda que Timbre las eligió a ella y a Eshonai.",
+      "revealedAt": {
+        "bookId": "wat",
+        "sceneId": "wat-chapter-55"
+      },
+      "sourceIds": [
+        "primary301-wat-55"
+      ],
+      "status": "confirmed",
+      "primaryLocator": "Viento y verdad, capítulo 55. Venli dice que Timbre las eligió a ella y a Eshonai.",
+      "readingLocator": "Viento y verdad, capítulo 55. Venli dice que Timbre las eligió a ella y a Eshonai.",
+      "supersedes": []
     }
   ],
   "relationshipCoverage": {
@@ -193932,7 +194183,7 @@
   "scope": "El camino de los reyes, Palabras radiantes y Danzante del Filo hasta sus finales; Juramentada, prólogo y capítulos 1–48 e interludios I-1–I-3. Línea de lectura continua y recuerdos independientes.",
   "startEvent": "Muerte de Gavilar",
   "status": "documented-provisional",
-  "revision": 319,
+  "revision": 322,
   "coverage": "Selección de personajes y presencias de cinco obras. El cotejo y la certeza de cada registro constan en sus fuentes.",
   "scenes": [
     {
@@ -487576,6 +487827,20 @@
       "color": "#a8b9c4",
       "importance": "tertiary",
       "importanceReason": "Su información procede de una mención familiar o intervención local en estos interludios; no sostiene una perspectiva continuada.",
+      "nameRevelations": [
+        {
+          "name": "Timbre",
+          "revealedAt": {
+            "bookId": "wat",
+            "sceneId": "wat-chapter-55"
+          },
+          "status": "confirmed",
+          "sourceIds": [
+            "primary301-wat-55"
+          ],
+          "primaryLocator": "Viento y verdad, capítulo 55. Venli dice que Timbre las eligió a ella y a Eshonai."
+        }
+      ],
       "events": [
         {
           "id": "ob78-white-comet-spren-i3-3",
@@ -498961,7 +499226,7 @@
       "importanceReason": "Referencia nominal localizada, sin perspectiva propia sostenida en los pasajes revisados.",
       "nameRevelations": [
         {
-          "name": "Sadees",
+          "name": "Sadees, el Hacedor de Soles",
           "revealedAt": {
             "bookId": "ob",
             "sceneId": "ob-chapter-11"
@@ -590663,7 +590928,7 @@
       "id": "mosaic-wat7",
       "name": "Mosaico",
       "initial": "M",
-      "role": "Spren de Felt, nombrado al despedirse la expedición.",
+      "role": "Críptica de Vathah. Conversa con Vathah y Shallan antes de la partida.",
       "color": "#a5b8c1",
       "importance": "tertiary",
       "importanceReason": "Figura individualizada en el pasaje.",
@@ -596205,17 +596470,17 @@
       "nameRevelations": [
         {
           "status": "confirmed",
-          "primaryLocator": "Viento y verdad, EPUB español, OEBPS/Text/41.Rompedor.xhtml. Abidi se identifica ante Adolin durante el combate.",
+          "primaryLocator": "Viento y verdad, capítulo 9, ataque en Shadesmar. El Celestial se presenta ante Shallan como Abidi el Monarca.",
           "sourceIds": [
-            "primary300-wat-41"
+            "primary294-wat-9"
           ],
           "name": "Abidi el Monarca",
           "revealedAt": {
             "bookId": "wat",
-            "sceneId": "wat-chapter-41"
+            "sceneId": "wat-chapter-9"
           },
           "notes": [
-            "Abidi se identifica ante Adolin durante el combate."
+            "El Celestial se presenta ante Shallan en Shadesmar."
           ]
         }
       ],

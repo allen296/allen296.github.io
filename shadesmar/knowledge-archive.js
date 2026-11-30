@@ -87,7 +87,7 @@ function archiveSummaryHtml(facts,isHerald){
 }
 function archivePersonalFacts(entry,person){
  if(!person)return [];
- const aliases=(data.identityAliases||[]).filter(alias=>relationKnownAt(alias.revealedAt));
+ const aliases=(data.identityAliases||[]).filter(alias=>alias.status!=='rejected'&&relationKnownAt(alias.revealedAt));
  return activeRelationRecords(data.characterFacts).filter(f=>identityId(f.characterId)===person.id).map(f=>{
   let at=entry.characterRevealedAt,current=f.characterId;
   while(current!==person.id){
