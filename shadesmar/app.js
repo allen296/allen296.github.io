@@ -385,7 +385,7 @@ function mapGroupName(members){
 }
 function focusGroupMarker(key){
  const marker=mapPins.find(pin=>pin.g.getAttribute?.('data-cluster-key')===key)?.g;
- (marker||$('mapCanvas')).focus?.();
+ (marker||$('mapCanvas')).focus?.({preventScroll:true});
 }
 function closeMapGroup(){
  if(!mapGroup)return;
@@ -421,7 +421,7 @@ function renderMapGroupPeople(){
   copy.append(title,place,reference);button.append(badge,copy);
   button.onclick=()=>{
    focusCharacter(owner);
-   (document.getElementById(button.id)||$('mapGroupClose')).focus?.({preventScroll:true});
+   if(!focusMapDetail())(document.getElementById(button.id)||$('mapGroupClose')).focus?.({preventScroll:true});
   };
   return button;
  });
@@ -435,9 +435,7 @@ function renderMapGroupPanel(group){
  panel.hidden=!group;
  const inspector=$('mapInspector'),wasHidden=inspector.hidden;
  inspector.hidden=!group&&$('detail').hidden;
- if(wasHidden!==inspector.hidden){
-  $('mapDirectory').open=inspector.hidden&&Boolean(wideDirectory?.matches);
- }
+ if(wasHidden&&!inspector.hidden)$('mapDirectory').open=false;
  $('atlasLayout').setAttribute('data-map-group-open',String(Boolean(group)));
  if(!group){
   if(mapGroup)$('mapGroupPeople').replaceChildren();
@@ -477,6 +475,14 @@ for(const [id,offset] of [['mapGroupPrevious',-1],['mapGroupNext',1]])$(id).oncl
  renderMapGroupPeople();
  if(previous!==mapGroup.page)$('mapGroupPeople').firstElementChild?.focus?.();
 };
+let currentToolbarPlane;
+function syncMapPlaneButtons(shadesmar){
+ if(currentToolbarPlane===shadesmar)return;
+ currentToolbarPlane=shadesmar;
+ $('planeRoshar').setAttribute('aria-pressed',String(!shadesmar));
+ $('planeShadesmar').setAttribute('aria-pressed',String(shadesmar));
+ $('atlasLayout').setAttribute('data-plane',shadesmar?'shadesmar':'roshar');
+}
 function updateMapLayers(evidence,scene){
  const show=$('showShadesmar'),opacity=$('shadesmarOpacity');
  const registration=data.mapPresentation?.atlasToBase||[1,0,0,1,0,0];
@@ -488,6 +494,7 @@ function updateMapLayers(evidence,scene){
  $('mapBase').setAttribute('opacity',enabled?1-alpha:1);
  $('shadesmarOpacityValue').textContent=Math.round(alpha*100)+' %';opacity.disabled=!enabled;
  $('mapName').textContent=enabled?(alpha===1?'SHADESMAR':'ROSHAR + SHADESMAR'):'ROSHAR';
+ syncMapPlaneButtons(enabled);
  const hasCognitiveExperience=cast.some(p=>p.id===identityId(selected)&&cognitiveExperience(p));
  $('viewCognitiveExperience').hidden=!hasCognitiveExperience;
  $('realmLegend').textContent=enabled?(nightReview?'La capa de Shadesmar muestra las presencias cognitivas del recuerdo. Desactívala para consultar las presencias en Roshar.':dawnshardScene()?'Shadesmar superpuesto. Los marcadores translúcidos del capítulo corresponden a ubicaciones en Roshar.':'Shadesmar: visitantes de este capítulo y personajes cuya última referencia sigue en el plano cognitivo. El token translúcido señala su entrada desde Roshar.'):'Roshar. Los marcadores translúcidos indican referencias en Shadesmar. Activa la capa para ver el plano cognitivo.';
@@ -564,7 +571,7 @@ function renderCharacterRows(people,scene){
    const check=document.createElement('input');check.type='checkbox';
    check.onchange=()=>changeVisibility(p.id,check.checked);
    const button=document.createElement('button');
-   button.onclick=()=>focusCharacter(p.id);
+   button.onclick=()=>{directory.open=false;focusCharacter(p.id);if(!focusMapDetail()&&!mapGroup)directoryButton.focus?.({preventScroll:true});};
    row.append(check,button);
    entry={row,check,button};
    characterRows.set(p.id,entry);
@@ -658,6 +665,8 @@ function renderAtlas(expandSelection){
 
  $('chapter').value=step;$('sceneSelect').value=step;$('partSelect').value=scene.part;
  $('chapterTitle').textContent=nightReview?'Noche de la muerte de Gavilar · RECUERDO COMPARTIDO':sceneLabel(scene)+(scene.memoryEventId?' · RECUERDO: NOCHE DE GAVILAR':inMemory()?' · RECUERDO':'')+(scene.excluded?' · Fuera del recorrido':'');
+ $('chapterTitle').title=$('chapterTitle').textContent;
+ $('chapter').setAttribute('aria-valuetext',sceneLabel(scene));
  $('sceneNote').textContent=nightReview?'El punto de lectura se mantiene en '+sceneLabel(scene)+'. Esta vista no cambia las ubicaciones del recorrido presente.':scene.note;
  $('sceneNote').className=scene.excluded||scene.vision||scene.flashback||scene.memoryEventId||scene.deferred?'scene-note attention':'scene-note';
  $('prev').disabled=nextReadingStep(step,-1)===step;$('next').disabled=nextReadingStep(step,1)===step;
@@ -772,10 +781,16 @@ function renderAtlas(expandSelection){
    const smallOpen=expanded&&!large;
    g.innerHTML='<title>'+escapeHtml(action+projection+': '+name)+'</title><circle r="'+(smallOpen?16:23)+'" fill="#162d3a" stroke="'+(deadCount===n?'#ef6464':focused.length||expanded&&large?'#fff1c6':'#c4a572')+'" stroke-width="3"/><text text-anchor="middle" dy="5" fill="#fff1c6" font-size="16" font-weight="700">'+(smallOpen?'−':n)+'</text>';
    const toggle=()=>{
-    if(expandedClusters.has(key))expandedClusters.delete(key);else{expandedClusters.clear();expandedClusters.add(key);}
+    if(expandedClusters.has(key))expandedClusters.delete(key);else{
+     expandedClusters.clear();expandedClusters.add(key);
+     if(large){directory.open=false;placeMapPanel(g);}
+    }
     render();
     if(large){
-     if(expandedClusters.has(key))$('mapGroupClose').focus?.();else focusGroupMarker(key);
+     if(expandedClusters.has(key)){
+      $('mapRailContent').scrollTop=0;
+      $('mapGroupClose').focus?.({preventScroll:true});
+     }else focusGroupMarker(key);
     }
    };
    if(deadCount)g.innerHTML+='<circle cx="19" cy="-19" r="10" fill="#7f252c" stroke="#ef6464"/><text x="19" y="-15" text-anchor="middle" fill="#fff" font-size="11">'+deadCount+'</text>';
@@ -825,10 +840,20 @@ function renderAtlas(expandSelection){
   const title=escapeHtml((projected?'Referencia en Shadesmar proyectada sobre Roshar. ':'')+(isMemoryMarker(e)?'RECUERDO. ':'')+(p.representativeExperience?'Representante en Shadesmar sobre el punto de entrada en Roshar; no es una coordenada cognitiva confirmada. ':'')+(fallback?'Referencia cartografiada ('+scenes[index.get(e.scene)].label+'). Referencia actual sin coordenadas: '+last(p).place+'. ':'')+characterName(p)+' — '+e.place+' · '+(isRegional(e)?'Región aproximada: '+e.coordinateAnchorName:e.coordinateStatus==='calibrated'?'Punto calibrado':'Ubicación provisional'));
   const badge=realm(e)==='cognitive'?'<path d="M0 -22L22 0L0 22L-22 0Z"':'<circle r="19"';
   g.innerHTML='<title>'+title+'</title>'+(isMemoryMarker(e)?'<path d="M-27 -20L-27 -27L-20 -27M20 -27L27 -27L27 -20M27 20L27 27L20 27M-20 27L-27 27L-27 20" fill="none" stroke="#c7a4ff" stroke-width="2"/>':'')+(isRegional(e)?'<circle r="29" fill="none" stroke="'+markerColor(p)+'" stroke-dasharray="2 5" opacity=".65"/>':'')+(detailOpen&&markerOwner(p)===identityId(selected)?'<circle class="selection-ring" r="25" fill="none" stroke="#fff1c6" stroke-width="2"'+(fallback||e.scene!==scene.id?' stroke-dasharray="4 3"':'')+'/>':'')+badge+' fill="#10212a" stroke="'+markerColor(p)+'" stroke-width="2.5"'+(fallback||e.scene!==scene.id?' stroke-dasharray="4 3"':'')+'/><text text-anchor="middle" dy="4" fill="'+markerColor(p)+'" font-family="system-ui" font-weight="700" font-size="12">'+escapeHtml(markerCode(p))+'</text><text class="marker-name'+(detailOpen&&markerOwner(p)===identityId(selected)?' selected-name':'')+'" text-anchor="middle" y="-31" fill="#fff1d6" font-size="13" style="paint-order:stroke;stroke:#10212a;stroke-width:5;stroke-linejoin:round">'+escapeHtml(characterName(p))+'</text>';
-  g.onclick=ev=>{ev?.stopPropagation?.();focusCharacter(markerOwner(p));};g.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation?.();focusCharacter(markerOwner(p));}};
+  g.onclick=ev=>{
+   ev?.stopPropagation?.();
+   directory.open=false;placeMapPanel(g);focusCharacter(markerOwner(p));
+   if(!focusMapDetail())focusCharacterMarker(markerOwner(p));
+  };
+  g.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();g.onclick(ev);}};
   pin.layer.append(g);
  }
- const closeButton=$('closeDetail');if(closeButton)closeButton.onclick=closeCharacter;
+ const closeButton=$('closeDetail');if(closeButton)closeButton.onclick=()=>{
+  const owner=identityId(selected);
+  closeCharacter();
+  if(mapGroup){$('mapRailContent').scrollTop=0;$('mapGroupClose').focus?.({preventScroll:true});}
+  else focusCharacterMarker(owner);
+ };
  if(current&&evidence&&typeof showAtlasView==='function')$('openCharacterArchive').onclick=()=>showAtlasView('relationships');
  layoutMapPins();
  if(typeof renderRelationships==='function')renderRelationships();
@@ -846,7 +871,14 @@ $('showOnlySelected').onclick=()=>{
  followedCharacter=isFollowingCharacter()?null:selected;
  render({expandSelection:isFollowingCharacter()});
 };
-$('showShadesmar').onchange=()=>{$('followRealm').checked=false;render();};
+function chooseMapPlane(shadesmar){
+ $('showShadesmar').checked=shadesmar;
+ $('followRealm').checked=false;
+ render();
+}
+$('showShadesmar').onchange=()=>chooseMapPlane($('showShadesmar').checked);
+$('planeRoshar').onclick=()=>chooseMapPlane(false);
+$('planeShadesmar').onclick=()=>chooseMapPlane(true);
 $('followRealm').onchange=render;
 $('shadesmarOpacity').oninput=render;
 $('viewCognitiveExperience').onclick=()=>{$('followRealm').checked=false;$('showShadesmar').checked=true;render();};
@@ -854,17 +886,61 @@ $('skipFlashbacks').onclick=()=>{setNightReview(false);skipFlashbacks=!skipFlash
 $('reviewNight').onclick=()=>{stop();setNightReview(!nightReview);nightPerspective='all';memoryView=false;expandedClusters.clear();if(typeof atlasView!=='undefined')atlasView='map';render();showSelectedGroup();};
 $('nightPerspective').onchange=e=>{nightPerspective=e.target.value;$('followRealm').checked=false;$('showShadesmar').checked=(data.experiences||[]).some(x=>x.sceneId===nightPerspective&&index.get(x.sceneId)<=step&&x.type==='cognitive-experience');expandedClusters.clear();render();showSelectedGroup();};
 $('memoryView').onclick=()=>{memoryView=!memoryView;expandedClusters.clear();render();showSelectedGroup();};
-$('sceneSelect').onchange=e=>go(Number(e.target.value));
+$('sceneSelect').onchange=e=>{
+ go(Number(e.target.value));
+ const menu=e.target.closest?.('details');
+ if(menu?.open){menu.open=false;menu.querySelector('summary')?.focus({preventScroll:true});}
+};
 $('partSelect').onchange=e=>go(scenes.findIndex(s=>s.part===e.target.value));
 $('search').oninput=render;$('chapter').oninput=e=>go(Number(e.target.value));
 $('prev').onclick=()=>go(nextReadingStep(step,-1));$('next').onclick=()=>go(nextReadingStep(step,1));
 $('play').onclick=()=>{if(timer!==null){stop();return;}if(step===scenes.length-1)step=0;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pausar');render();timer=setInterval(()=>{const target=nextReadingStep(step,1);if(target===step){stop();return;}step=target;memoryView=false;render();if(nextReadingStep(step,1)===step)stop();},1800);};
 // Pan is measured in root SVG units, shared by Roshar, Shadesmar and markers.
 const mapCanvas=$('mapCanvas');
-const wideDirectory=window.matchMedia?.('(min-width: 1050px)');
-const syncMapDirectory=()=>{$('mapDirectory').open=Boolean(wideDirectory?.matches)&&$('mapInspector').hidden;};
-wideDirectory?.addEventListener('change',syncMapDirectory);
-syncMapDirectory();
+const directory=$('mapDirectory'),directoryButton=$('toggleMapDirectory');
+function placeMapPanel(marker){
+ const bounds=marker?.getBoundingClientRect?.();
+ const rail=$('mapRail'),availableHeight=$('readingDock').getBoundingClientRect?.()?.top||window.innerHeight;
+ rail.setAttribute('data-side',bounds&&bounds.left+bounds.width/2>window.innerWidth/2?'left':'right');
+ rail.setAttribute('data-mobile-side',bounds&&bounds.top+bounds.height/2>availableHeight/2?'top':'bottom');
+}
+function focusMapDetail(){
+ const detail=$('detail'),scroll=$('mapRailContent'),button=$('closeDetail');
+ if(detail.hidden||!button)return false;
+ const top=detail.getBoundingClientRect?.(),viewport=scroll.getBoundingClientRect?.();
+ if(top&&viewport)scroll.scrollTop+=top.top-viewport.top;
+ button.focus?.({preventScroll:true});
+ return true;
+}
+function focusCharacterMarker(id){
+ const marker=mapPins.find(pin=>pin.g.getAttribute?.('data-character-id')===id)?.g;
+ (marker||directoryButton).focus?.({preventScroll:true});
+}
+const syncDirectoryButton=()=>directoryButton.setAttribute('aria-expanded',String(Boolean(directory.open)));
+directory.addEventListener('toggle',syncDirectoryButton);
+const directorySummary=directory.querySelector?.('summary');
+directoryButton.onclick=()=>{
+ directory.open=!directory.open;
+ syncDirectoryButton();
+ if(directory.open){
+  placeMapPanel();
+  $('mapRailContent').scrollTop=0;
+  directorySummary?.focus({preventScroll:true});
+ }
+};
+if(directorySummary)directorySummary.onclick=event=>{
+ event.preventDefault();
+ directoryButton.click();
+ directoryButton.focus?.({preventScroll:true});
+};
+directory.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||!directory.open)return;
+ directory.open=false;
+ syncDirectoryButton();
+ directoryButton.focus?.({preventScroll:true});
+ event.preventDefault();
+});
+syncDirectoryButton();
 
 // The shared view stays fixed for both layers. Zooming out shows the wider cognitive map.
 const minMapZoom=.75;
@@ -966,6 +1042,16 @@ function initAtlasGuide(){
 }
 if(typeof initRelationships==='function')initRelationships();
 initAtlasGuide();
+function initReadingDock(){
+ if(typeof ResizeObserver!=='function')return;
+ const dock=$('readingDock');
+ const sync=()=>document.documentElement.style.setProperty('--reading-space',Math.ceil(dock.getBoundingClientRect().height)+'px');
+ const observer=new ResizeObserver(sync);
+ observer.observe(dock);
+ sync();
+}
+
+initReadingDock();
 if(skipFlashbacks&&(scenes[step].memoryEventId||scenes[step].flashback))step=nextReadingStep(step,1);
 scale();
 render();
