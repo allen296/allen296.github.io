@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' blob: data:; img-src 'self' blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Visor privado</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#f6f5ee;color:#173d35;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif}
+main{width:min(86vw,410px);text-align:center;padding:32px 0}
+svg{width:44px;color:#226651}h1{font-size:23px;margin:12px auto;font-weight:600;letter-spacing:-.03em}
+p{margin:0;color:#586d66;font-size:15px}progress{appearance:none;display:block;margin:24px auto 0;border:none;width:80%;height:6px;border-radius:10px;overflow:hidden;background:#d9e3da;accent-color:#216b56}progress::-webkit-progress-bar{background:#d9e3da}progress::-webkit-progress-value{background:#216b56}progress::-moz-progress-bar{background:#216b56}[hidden]{display:none}
+</style></head>
+<body>
+<main role="status" aria-live="polite">
+<svg viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round"><path d="M5 10 16 4l11 6v12l-11 6-11-6ZM5 10l11 6 11-6M16 16v12M10.5 7l11 6v6"/></svg>
+<h1>Visor privado</h1>
+<p>Abre el enlace completo para acceder al contenido.</p>
+<progress aria-label="Descarga" hidden max="100"></progress>
+</main>
+<script>
+(async()=>{
+ const message=document.querySelector('p'),bar=document.querySelector('progress');
+ const code=location.hash.slice(1);
+ window.addEventListener('hashchange',()=>location.reload());
+ if(!/^[A-Za-z0-9_-]{43}$/.test(code))return;
+ if(!window.crypto?.subtle||!window.DecompressionStream){
+   message.textContent='Abre el enlace por HTTPS en un navegador actualizado.';return
+ }
+ let stage=0;
+ try{
+  const raw=Uint8Array.from(atob(code.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
+  const tag=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),n=>n.toString(16).padStart(2,'0')).join('');
+  if(tag!=='2e47b1b83e55400ec0835448dfd28961e3e86b5125594f43e4a2c23948e3ce91')return;
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  stage=1;bar.hidden=false;
+  message.textContent='Descargando la vista 3D…';
+  const response=await fetch('./view-64be2f9780b59d.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error();
+  const body=response.body.getReader(),size=29062126,bytes=new Uint8Array(size);
+  let offset=0;
+  while(true){
+    const {done,value}=await body.read();if(done)break;
+    bytes.set(value,offset);offset+=value.byteLength;bar.value=offset*100/size;
+  }
+  if(offset!==size)throw Error();
+  stage=2;message.textContent='Preparando la vista 3D…';
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+  const html=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  document.open();document.write(html);document.close();
+ }catch{
+  bar.hidden=true;message.textContent=stage===1?'Se interrumpió la descarga. Vuelve a cargar la página.':'No se pudo abrir la vista. Comprueba el enlace y vuelve a intentarlo.';
+ }
+})();
+</script></body></html>
