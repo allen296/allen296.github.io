@@ -38,9 +38,9 @@ p{margin:0;color:#586d66;font-size:15px}progress{appearance:none;display:block;m
   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
   stage=1;bar.hidden=false;
   message.textContent='Descargando la vista 3D…';
-  const response=await fetch('./view-1a18aa10c2c5fc.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+  const response=await fetch('./view-d94b19e6f028f3.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error();
-  const body=response.body.getReader(),size=34375891,bytes=new Uint8Array(size);
+  const body=response.body.getReader(),size=38136174,bytes=new Uint8Array(size);
   let offset=0;
   while(true){
     const {done,value}=await body.read();if(done)break;
