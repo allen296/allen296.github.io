@@ -6,15 +6,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Acceso por enlace</title><link rel="icon" href="data:,">
 <style>
-*{box-sizing:border-box}body{margin:0;color:#243d31;background:#f8f7f1;font:16px/1.5 system-ui,sans-serif}
-main{width:min(90vw,450px);margin:28vh auto 0}small{font-size:12px;letter-spacing:.15em}h1{font:40px/1.1 Georgia,serif;margin:14px 0}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f8f7f1}
-#doc{position:fixed;inset:0;background:#f8f7f1;z-index:2}#doc iframe,#photo{top:58px;height:calc(100% - 58px);width:100%;object-fit:contain;position:absolute}
-header{height:58px;border-bottom:1px solid #daded6;display:flex;align-items:center;gap:8px;padding:8px 12px}
-header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-button{color:white;background:#2c5444;border:0;border-radius:26px;font:inherit;font-size:14px;padding:9px 13px;cursor:pointer}
+body{margin:0;color:#243d31;background:#f8f7f1;font:16px/1.5 system-ui,sans-serif}
+#gate,#doc,#doc *,#msg,iframe.private-view{box-sizing:border-box}
+#gate{width:min(90vw,450px);margin:28vh auto 0}#gate small{font-size:12px;letter-spacing:.15em}#gate h1{font:40px/1.1 Georgia,serif;margin:14px 0}
+iframe.private-view{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f8f7f1}
+#doc{position:fixed;inset:0;background:#f8f7f1;z-index:2}#doc>iframe.private-view,#doc>#photo{top:58px;height:calc(100% - 58px);width:100%;object-fit:contain;position:absolute}
+#doc header{height:58px;border-bottom:1px solid #daded6;display:flex;align-items:center;gap:8px;padding:8px 12px}
+#doc header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#doc button{color:white;background:#2c5444;border:0;border-radius:26px;font:inherit;font-size:14px;padding:9px 13px;cursor:pointer}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;font-size:14px;padding:12px 20px;max-width:94vw;background:#244737;color:white;border-radius:14px}
-@media print{body{overflow:visible}main,header,#msg{display:none}}
+@media print{body{overflow:visible}#gate,#doc header,#msg{display:none}}
 </style></head>
 <body>
 <main id="gate"><small>ACCESO POR ENLACE</small><h1 id="title">Enlace incompleto</h1><p id="info">Para abrir este contenido utiliza el enlace completo que has recibido, incluida la parte que sigue al signo #.</p></main>
@@ -68,6 +69,7 @@ window.addEventListener('hashchange',()=>location.reload());
  }
  function frame(blob,anchor,html){
   const f=document.createElement('iframe')
+  f.className='private-view'
   if(html)f.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals')
   f.referrerPolicy='no-referrer';f.title='Contenido privado'
   if(html)f.srcdoc=blob.replace('/*@anchor@*/""',()=>JSON.stringify(anchor).replaceAll('<','\\u003c'))
