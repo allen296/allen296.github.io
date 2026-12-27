@@ -34,7 +34,7 @@ window.addEventListener('hashchange',()=>location.reload());
  raw.fill(0)
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  async function read(name){
-  const res=await fetch('./'+name+'.bin?v=8',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch('./'+name+'.bin?v=9',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),secret,b.subarray(12))
