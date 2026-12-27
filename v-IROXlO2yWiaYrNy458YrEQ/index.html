@@ -22,7 +22,7 @@ button{color:white;background:#2c5444;border:0;border-radius:26px;font:inherit;f
 <div role="status" id="msg" hidden></div>
 <script>
 'use strict';
-window.addEventListener('hashchange',()=>location.reload())
+window.addEventListener('hashchange',()=>location.reload());
 (async()=>{
  const $=s=>document.getElementById(s),txt=new TextDecoder(),bytes=new TextEncoder()
  if(top!==self||!/^#[A-Za-z0-9_-]{43}$/.test(location.hash))return
