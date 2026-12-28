@@ -34,7 +34,7 @@ window.addEventListener('hashchange',()=>location.reload());
  raw.fill(0)
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  async function read(name){
-  const res=await fetch('./'+name+'.bin?v=17',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch('./'+name+'.bin?v=19',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),secret,b.subarray(12))
@@ -89,14 +89,14 @@ window.addEventListener('hashchange',()=>location.reload());
   busy=true;notice('Abriendo documento…')
   try{
    const data=await read(files[name]),ext=name.split('.').pop(),html=ext==='html'
-   const blob=new Blob([data],{type:html?'text/html;charset=utf-8':ext==='pdf'?'application/pdf':'image/png'})
+   const blob=new Blob([data],{type:html?'text/html;charset=utf-8':ext==='pdf'?'application/pdf':ext==='jpg'?'image/jpeg':'image/png'})
    if(onlyDownload){download(blob,name);notice('');return}
    if(current&&!back)stack.push([current.name,current.anchor])
    if(back)stack.pop()
    clearDoc();current={blob,name,anchor}
    $('doc').hidden=false;main.inert=true
    $('label').textContent=titles(name)
-   if(ext==='png'){
+   if(ext==='png'||ext==='jpg'){
     viewer=new Image();viewer.id='photo';viewer.alt=titles(name);viewer.src=URL.createObjectURL(blob)
    }else viewer=frame(html?txt.decode(data):blob,anchor,html)
    $('doc').append(viewer);notice('')
