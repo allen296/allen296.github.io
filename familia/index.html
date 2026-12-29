@@ -117,7 +117,7 @@ async function displayTree({common:secret,extra}){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  const restricted=new Set(),overrides={}
  async function read(name,key=restricted.has(name)?extra:secret){
-  const res=await fetch(folder+name+'.bin?v=35',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=36',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),key,b.subarray(12))
