@@ -1,79 +1,211 @@
 <!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,nofollow,noarchive">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-  <title>Árbol familiar · Acceso privado</title>
-  <link rel="icon" href="data:,">
-  <style>
-    * { box-sizing: border-box }
-    body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
-      background: #f8f7f1; color: #252d27; font: 16px/1.55 system-ui, sans-serif; padding: 28px 20px }
-    main { width: min(100%, 440px); min-width: 0 }
-    a { color: #365845; font-size: 14px; text-underline-offset: 4px }
-    header { display: flex; align-items: center; gap: 10px; margin: 36px 0 12px;
-      color: #486753; font: 600 12px/1.4 system-ui; letter-spacing: 0.13em; text-transform: uppercase }
-    h1 { font: 400 clamp(38px, 9vw, 52px)/1.08 Georgia, serif; letter-spacing: -0.035em; margin: 0 0 16px }
-    p { margin: 0 0 24px }
-    form { border-block: 1px solid #d7dcd1; padding: 22px 0 }
-    label { display: block; font-size: 14px; font-weight: 600 }
-    input, button { font: inherit; width: 100%; padding: 12px 16px; border: 1px solid #b5c2b5 }
-    input { border-radius: 12px; margin: 7px 0 0; color: inherit; background: #fff }
-    button { border-radius: 30px; border: none; background: #294e40; color: white; cursor: pointer; margin-top: 16px }
-    button:hover { background: #365f4f }
-    :focus-visible { outline: 3px solid #658570; outline-offset: 3px }
-    #error { color: #8d3729; font-size: 14px; margin: 8px 0 0 }
-    aside { font-size: 14px; color: #526457; margin-top: 20px }
-  </style>
-</head>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Árbol familiar · Acceso privado</title><link rel="icon" href="data:,">
+<style>
+body{margin:0;color:#243d31;background:#f8f7f1;font:16px/1.5 system-ui,sans-serif}
+#gate,#doc,#doc *,#msg,iframe.private-view{box-sizing:border-box}
+#gate{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px 20px}
+#gate[hidden]{display:none}
+#gate *{box-sizing:border-box}
+#gate section{width:min(100%,440px);min-width:0}
+#gate a{color:#365845;font-size:14px;text-underline-offset:4px}
+#gate header{display:flex;align-items:center;gap:10px;margin:36px 0 12px;color:#486753;font:600 12px/1.4 system-ui;letter-spacing:.13em;text-transform:uppercase}
+#gate h1{font:400 clamp(38px,9vw,52px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:0 0 16px}
+#gate p{margin:0 0 22px}
+#gate form{border-top:1px solid #d7dcd1;padding-top:22px}
+#gate label{display:block;font-size:14px;font-weight:600}
+#gate .field{position:relative;margin:7px 0 0}
+#gate input,#gate button{font:inherit}
+#gate input{color:inherit;width:100%;padding:12px 94px 12px 16px;border:1px solid #b5c2b5;border-radius:12px;background:white}
+#gate button{border:0;cursor:pointer;color:#294e40}
+#gate #toggle{position:absolute;right:4px;top:4px;bottom:4px;background:none;border-radius:10px;font-size:14px;font-weight:600;padding:0 13px}
+#gate #toggle:hover{background:#edf1eb}
+#gate #submit{width:100%;padding:13px;border-radius:30px;background:#294e40;color:#fff;font-weight:500;margin-top:18px}
+#gate #submit:hover{background:#365f4f}
+#gate #submit:disabled{opacity:.74;cursor:progress}
+#gate :focus-visible{outline:3px solid #658570;outline-offset:3px}
+#gate small{display:block;color:#526457;font-size:14px;margin-top:9px}
+#gate #error{margin:8px 0 0;color:#8d3729;font-size:14px}
+#gate input[aria-invalid=true]{border-color:#a44d3c}
+iframe.private-view{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f8f7f1}
+#doc{position:fixed;inset:0;background:#f8f7f1;z-index:2}#doc>iframe.private-view,#doc>#photo{top:58px;height:calc(100% - 58px);width:100%;object-fit:contain;position:absolute}
+#doc header{height:58px;border-bottom:1px solid #daded6;display:flex;align-items:center;gap:8px;padding:8px 12px}
+#doc header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#doc button{color:white;background:#2c5444;border:0;border-radius:26px;font:inherit;font-size:14px;padding:9px 13px;cursor:pointer}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;font-size:14px;padding:12px 20px;max-width:94vw;background:#244737;color:white;border-radius:14px}
+@media print{body{overflow:visible}#gate,#doc header,#msg{display:none}}
+</style></head>
 <body>
-  <main>
-    <a href="/#inicio">← Volver a Inicio</a>
-    <header>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-        <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
-      </svg>
-      Acceso privado
-    </header>
-    <h1>Árbol familiar</h1>
-    <p>Para ver las historias, las fotos y los documentos de la familia, pega aquí el enlace privado que te envié.</p>
-    <form autocomplete="off">
-      <label for="link">Enlace privado completo</label>
-      <input id="link" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"
-        required maxlength="512" placeholder="Pega el enlace aquí" aria-describedby="error">
-      <p role="alert" id="error" hidden>Comprueba que has copiado el enlace completo de Viscoso Pero Sabroso, incluida la parte que viene después de #.</p>
-      <button type="submit">Abrir el árbol</button>
-    </form>
-    <aside>También puedes abrir el enlace directamente desde mi mensaje. Si todavía no lo tienes, pídemelo en privado.</aside>
-    <noscript>Activa JavaScript para poder abrir el árbol.</noscript>
-  </main>
-  <script>
-    const input = document.getElementById('link');
-    const error = document.getElementById('error');
-    input.addEventListener('input', () => {
-      input.removeAttribute('aria-invalid');
-      error.hidden = true;
-    });
-    document.querySelector('form').addEventListener('submit', event => {
-      event.preventDefault();
-      const match = input.value.trim().match(
-        /^https:\/\/(?:www\.)?viscosoperosabroso\.com\/(v-[a-zA-Z0-9_-]{22})\/?(?:\?v=(\d{1,8}))?#([a-zA-Z0-9_-]{43})$/
-      );
-      if (!match) {
-        input.setAttribute('aria-invalid', 'true');
-        error.hidden = false;
-        input.focus();
-        input.select();
-        return;
-      }
-      const [, folder, version, key] = match;
-      input.value = '';
-      // La clave solo viaja en el fragmento del visor, nunca en la petición HTTP.
-      location.replace('/' + folder + '/' + (version ? '?v=' + version : '') + '#' + key);
-    });
-  </script>
-</body>
-</html>
+<main id="gate"><section>
+ <a href="/#inicio">← Volver a Inicio</a>
+ <header>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+   <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+  </svg>
+  Acceso privado
+ </header>
+ <h1>Árbol familiar</h1>
+ <p>Introduce la contraseña para ver las historias, las fotos y los documentos de la familia.</p>
+ <form id="login">
+  <label for="password">Contraseña</label>
+  <div class="field">
+   <input id="password" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" autocorrect="off" required maxlength="256" aria-describedby="hint error">
+   <button id="toggle" type="button" aria-controls="password">Mostrar</button>
+  </div>
+  <small id="hint">La contraseña distingue entre mayúsculas y minúsculas.</small>
+  <p id="error" role="alert" hidden></p>
+  <button type="submit" id="submit">Abrir el árbol</button>
+ </form>
+ <noscript>Activa JavaScript para poder abrir el árbol.</noscript>
+</section></main>
+<div id="doc" hidden><header><button id="back">← Volver</button><span id="label"></span><button id="save">Descargar</button><button id="close" aria-label="Cerrar documento">✕</button></header></div>
+<div role="status" id="msg" hidden></div>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),txt=new TextDecoder(),bytes=new TextEncoder()
+const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu"}
+const folder='/'+config.id+'/'
+const unpack=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+const input=$('password'),submit=$('submit'),error=$('error')
+function mask(hidden){
+ input.type=hidden?'password':'text'
+ $('toggle').textContent=hidden?'Mostrar':'Ocultar'
+}
+$('toggle').onclick=()=>mask(input.type!=='password')
+input.oninput=()=>{error.hidden=true;input.removeAttribute('aria-invalid')}
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
+if(location.hash)history.replaceState(null,'',location.pathname)
+async function unlock(password){
+ const base=await crypto.subtle.importKey('raw',bytes.encode(password),'PBKDF2',false,['deriveKey'])
+ const wrapping=await crypto.subtle.deriveKey({name:'PBKDF2',salt:unpack(config.salt),iterations:config.iterations,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['unwrapKey'])
+ return crypto.subtle.unwrapKey('raw',unpack(config.box),wrapping,
+  {name:'AES-GCM',iv:unpack(config.iv),additionalData:bytes.encode(config.id+'/'+config.catalog)},
+  'AES-GCM',false,['encrypt','decrypt'])
+}
+$('login').onsubmit=async event=>{
+ event.preventDefault()
+ if(submit.disabled||top!==self)return
+ submit.disabled=true;input.readOnly=true;error.hidden=true;mask(true)
+ submit.textContent='Comprobando…'
+ let secret
+ try{
+  secret=await unlock(input.value)
+  input.value=''
+  submit.textContent='Abriendo…'
+  await displayTree(secret)
+ }catch(err){
+  if(!secret&&err.name==='OperationError'){
+   error.textContent='Contraseña incorrecta. Revisa las mayúsculas y los signos de puntuación.'
+   input.setAttribute('aria-invalid','true')
+  }else error.textContent=secret?'No se pudo cargar el árbol. Comprueba tu conexión y vuelve a intentarlo.':'No se pudo comprobar la contraseña. Abre esta página en un navegador actualizado con HTTPS.'
+  error.hidden=false
+  submit.disabled=false;input.readOnly=false;submit.textContent='Abrir el árbol'
+  input.focus();input.select()
+ }
+}
+async function displayTree(secret){
+ const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
+ async function read(name){
+  const res=await fetch(folder+name+'.bin?v=22',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  if(!res.ok)throw Error('recurso')
+  const b=new Uint8Array(await res.arrayBuffer())
+  const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),secret,b.subarray(12))
+  return await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ }
+ const files=JSON.parse(txt.decode(await read(config.catalog)))
+ const cacheName='vista:'+folder
+ let local='',storeQueue=Promise.resolve()
+ try{
+  const prev=localStorage.getItem(cacheName)
+  if(prev){
+   const b=Uint8Array.from(atob(prev),c=>c.charCodeAt(0))
+   local=txt.decode(await crypto.subtle.decrypt(params('local',b.slice(0,12)),secret,b.subarray(12)))
+  }
+ }catch{}
+ async function persist(value){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const sealed=new Uint8Array(await crypto.subtle.encrypt(params('local',iv),secret,bytes.encode(value)))
+  let content=String.fromCharCode(...iv)
+  for(let i=0;i<sealed.length;i+=16384)content+=String.fromCharCode(...sealed.subarray(i,i+16384))
+  localStorage.setItem(cacheName,btoa(content))
+ }
+ let viewer=null,main=null,current=null,stack=[],busy=false,timer
+ function notice(message,duration){
+  clearTimeout(timer);$('msg').hidden=!message;$('msg').textContent=message
+  if(duration)timer=setTimeout(()=>notice(''),duration)
+ }
+ const titles=name=>name.split('/').pop()
+ function download(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=titles(name)
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }
+ function frame(blob,anchor,html){
+  const f=document.createElement('iframe')
+  f.className='private-view'
+  if(html)f.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals')
+  f.referrerPolicy='no-referrer';f.title='Contenido privado'
+  if(html)f.srcdoc=blob.replace('/*@anchor@*/""',()=>JSON.stringify(anchor).replaceAll('<','\\u003c'))
+  else f.src=URL.createObjectURL(blob)+anchor
+  return f
+ }
+ function clearDoc(){
+  if(viewer){if(viewer.src)URL.revokeObjectURL(viewer.src.split('#')[0]);viewer.remove();viewer=null}
+  current=null
+ }
+ function closeDoc(){
+  if(busy)return
+  clearDoc();stack=[];$('doc').hidden=true;main.inert=false;main.focus()
+ }
+ async function show(name,anchor='',onlyDownload=false,back=false){
+  if(busy||!Object.hasOwn(files,name))return
+  busy=true;notice('Abriendo documento…')
+  try{
+   const data=await read(files[name]),ext=name.split('.').pop(),html=ext==='html'
+   const blob=new Blob([data],{type:html?'text/html;charset=utf-8':ext==='pdf'?'application/pdf':ext==='jpg'?'image/jpeg':'image/png'})
+   if(onlyDownload){download(blob,name);notice('');return}
+   if(current&&!back)stack.push([current.name,current.anchor])
+   if(back)stack.pop()
+   clearDoc();current={blob,name,anchor}
+   $('doc').hidden=false;main.inert=true
+   $('label').textContent=titles(name)
+   if(ext==='png'||ext==='jpg'){
+    viewer=new Image();viewer.id='photo';viewer.alt=titles(name);viewer.src=URL.createObjectURL(blob)
+   }else viewer=frame(html?txt.decode(data):blob,anchor,html)
+   $('doc').append(viewer);notice('')
+  }catch{notice('No se pudo abrir. Vuelve a intentarlo.',4500)}
+  finally{busy=false}
+ }
+ $('back').onclick=()=>stack.length?show(...stack.at(-1),false,true):closeDoc()
+ $('close').onclick=closeDoc
+ $('save').onclick=()=>{if(current)download(current.blob,current.name)}
+ const previews=new Map()
+ window.addEventListener('message',async e=>{
+  const home=e.source===main?.contentWindow,inside=viewer?.contentWindow&&e.source===viewer.contentWindow
+  if(!home&&!inside||!e.data||e.origin!=='null')return
+  const {action,path,hash,content}=e.data
+  if(action==='logout'&&home){await storeQueue;location.reload();return}
+  if(action==='welcomed'&&home){
+   try{localStorage.setItem(cacheName+':intro','1')}catch{}
+   return
+  }
+  if(action==='store'&&home&&typeof content==='string'){
+   storeQueue=storeQueue.then(()=>persist(content)).catch(()=>notice('Los cambios no se han guardado. Descarga una copia.',6000));return
+  }
+  if(action==='close'&&inside){closeDoc();return}
+  if(!Object.hasOwn(files,path)||!path.startsWith('fuentes/'))return
+  if(action==='preview'&&home&&path.endsWith('.png')){
+   if(!previews.has(path))previews.set(path,read(files[path]))
+   try{e.source.postMessage({action:'image',path,content:await previews.get(path)},'*')}catch{previews.delete(path)}
+  }else if(action==='open'||action==='save')show(path,typeof hash==='string'&&hash.startsWith('#')?hash:'',action==='save')
+ })
+ let welcomed=false
+ try{welcomed=localStorage.getItem(cacheName+':intro')==='1'}catch{}
+ const html=txt.decode(await read(files['index.html'])).replace('/*@welcomed@*/false',String(welcomed)).replace('/*@saved@*/null',()=>JSON.stringify(local).replaceAll('<','\\u003c'))
+ main=frame(html,'',true)
+ $('gate').hidden=true;document.body.append(main)
+}
+</script></body></html>
