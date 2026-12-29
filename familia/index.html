@@ -110,7 +110,7 @@ $('login').onsubmit=async event=>{
 async function displayTree(secret){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  async function read(name){
-  const res=await fetch(folder+name+'.bin?v=25',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=26',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),secret,b.subarray(12))
@@ -189,7 +189,7 @@ async function displayTree(secret){
   const {action,path,hash,content}=e.data
   if(action==='logout'&&home){await storeQueue;location.reload();return}
   if(action==='welcomed'&&home){
-   try{localStorage.setItem(cacheName+':intro','1')}catch{}
+   try{localStorage.setItem(cacheName+':intro-creditos','1')}catch{}
    return
   }
   if(action==='store'&&home&&typeof content==='string'){
@@ -203,7 +203,7 @@ async function displayTree(secret){
   }else if(action==='open'||action==='save')show(path,typeof hash==='string'&&hash.startsWith('#')?hash:'',action==='save')
  })
  let welcomed=false
- try{welcomed=localStorage.getItem(cacheName+':intro')==='1'}catch{}
+ try{welcomed=localStorage.getItem(cacheName+':intro-creditos')==='1'}catch{}
  const html=txt.decode(await read(files['index.html'])).replace('/*@welcomed@*/false',String(welcomed)).replace('/*@saved@*/null',()=>JSON.stringify(local).replaceAll('<','\\u003c'))
  main=frame(html,'',true)
  $('gate').hidden=true;document.body.append(main)
