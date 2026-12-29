@@ -110,7 +110,7 @@ $('login').onsubmit=async event=>{
 async function displayTree(secret){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  async function read(name){
-  const res=await fetch(folder+name+'.bin?v=27',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=28',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),secret,b.subarray(12))
