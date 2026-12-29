@@ -117,7 +117,7 @@ async function displayTree({common:secret,extra}){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  const restricted=new Set(),overrides={}
  async function read(name,key=restricted.has(name)?extra:secret){
-  const res=await fetch(folder+name+'.bin?v=32',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=33',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),key,b.subarray(12))
@@ -131,20 +131,24 @@ async function displayTree({common:secret,extra}){
  }
  const files={...JSON.parse(txt.decode(await read(config.catalog))),...overrides}
  const cacheName='vista:'+folder
+ const editable=!!extra
+ if(!editable)$('save').remove()
  let local='',storeQueue=Promise.resolve()
- try{
-  const prev=localStorage.getItem(cacheName)
+ if(editable)try{
+  const ownerCopy=localStorage.getItem(cacheName+':personal')
+  const prev=ownerCopy||localStorage.getItem(cacheName)
   if(prev){
    const b=Uint8Array.from(atob(prev),c=>c.charCodeAt(0))
-   local=txt.decode(await crypto.subtle.decrypt(params('local',b.slice(0,12)),secret,b.subarray(12)))
+   local=txt.decode(await crypto.subtle.decrypt(params('local',b.slice(0,12)),ownerCopy?extra:secret,b.subarray(12)))
   }
  }catch{}
  async function persist(value){
+  if(!editable)return
   const iv=crypto.getRandomValues(new Uint8Array(12))
-  const sealed=new Uint8Array(await crypto.subtle.encrypt(params('local',iv),secret,bytes.encode(value)))
+  const sealed=new Uint8Array(await crypto.subtle.encrypt(params('local',iv),extra,bytes.encode(value)))
   let content=String.fromCharCode(...iv)
   for(let i=0;i<sealed.length;i+=16384)content+=String.fromCharCode(...sealed.subarray(i,i+16384))
-  localStorage.setItem(cacheName,btoa(content))
+  localStorage.setItem(cacheName+':personal',btoa(content))
  }
  let viewer=null,main=null,current=null,stack=[],busy=false,timer
  function notice(message,duration){
@@ -159,7 +163,7 @@ async function displayTree({common:secret,extra}){
  function frame(blob,anchor,html){
   const f=document.createElement('iframe')
   f.className='private-view'
-  if(html)f.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals')
+  if(html)f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox'+(editable?' allow-forms allow-downloads allow-modals':''))
   f.referrerPolicy='no-referrer';f.title='Contenido privado'
   if(html)f.srcdoc=blob.replace('/*@anchor@*/""',()=>JSON.stringify(anchor).replaceAll('<','\\u003c'))
   else f.src=URL.createObjectURL(blob)+anchor
@@ -174,7 +178,7 @@ async function displayTree({common:secret,extra}){
   clearDoc();stack=[];$('doc').hidden=true;main.inert=false;main.focus()
  }
  async function show(name,anchor='',onlyDownload=false,back=false){
-  if(busy||!Object.hasOwn(files,name))return
+  if(busy||!Object.hasOwn(files,name)||(onlyDownload&&!editable))return
   busy=true;notice('Abriendo documento…')
   try{
    const data=await read(files[name]),ext=name.split('.').pop(),html=ext==='html'
@@ -194,7 +198,7 @@ async function displayTree({common:secret,extra}){
  }
  $('back').onclick=()=>stack.length?show(...stack.at(-1),false,true):closeDoc()
  $('close').onclick=closeDoc
- $('save').onclick=()=>{if(current)download(current.blob,current.name)}
+ if(editable)$('save').onclick=()=>{if(current)download(current.blob,current.name)}
  const previews=new Map()
  window.addEventListener('message',async e=>{
   const home=e.source===main?.contentWindow,inside=viewer?.contentWindow&&e.source===viewer.contentWindow
@@ -205,7 +209,7 @@ async function displayTree({common:secret,extra}){
    try{localStorage.setItem(cacheName+':intro-creditos','1')}catch{}
    return
   }
-  if(action==='store'&&home&&typeof content==='string'){
+  if(editable&&action==='store'&&home&&typeof content==='string'){
    storeQueue=storeQueue.then(()=>persist(content)).catch(()=>notice('Los cambios no se han guardado. Descarga una copia.',6000));return
   }
   if(action==='close'&&inside){closeDoc();return}
