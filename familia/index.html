@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Árbol familiar · Acceso privado</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
+      background: #f8f7f1; color: #252d27; font: 16px/1.55 system-ui, sans-serif; padding: 28px 20px }
+    main { width: min(100%, 440px); min-width: 0 }
+    a { color: #365845; font-size: 14px; text-underline-offset: 4px }
+    header { display: flex; align-items: center; gap: 10px; margin: 36px 0 12px;
+      color: #486753; font: 600 12px/1.4 system-ui; letter-spacing: 0.13em; text-transform: uppercase }
+    h1 { font: 400 clamp(38px, 9vw, 52px)/1.08 Georgia, serif; letter-spacing: -0.035em; margin: 0 0 16px }
+    p { margin: 0 0 24px }
+    form { border-block: 1px solid #d7dcd1; padding: 22px 0 }
+    label { display: block; font-size: 14px; font-weight: 600 }
+    input, button { font: inherit; width: 100%; padding: 12px 16px; border: 1px solid #b5c2b5 }
+    input { border-radius: 12px; margin: 7px 0 0; color: inherit; background: #fff }
+    button { border-radius: 30px; border: none; background: #294e40; color: white; cursor: pointer; margin-top: 16px }
+    button:hover { background: #365f4f }
+    :focus-visible { outline: 3px solid #658570; outline-offset: 3px }
+    #error { color: #8d3729; font-size: 14px; margin: 8px 0 0 }
+    aside { font-size: 14px; color: #526457; margin-top: 20px }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/#inicio">← Volver a Inicio</a>
+    <header>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+      </svg>
+      Acceso privado
+    </header>
+    <h1>Árbol familiar</h1>
+    <p>Para ver las historias, las fotos y los documentos de la familia, pega aquí el enlace privado que te envié.</p>
+    <form autocomplete="off">
+      <label for="link">Enlace privado completo</label>
+      <input id="link" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"
+        required maxlength="512" placeholder="Pega el enlace aquí" aria-describedby="error">
+      <p role="alert" id="error" hidden>Comprueba que has copiado el enlace completo de Viscoso Pero Sabroso, incluida la parte que viene después de #.</p>
+      <button type="submit">Abrir el árbol</button>
+    </form>
+    <aside>También puedes abrir el enlace directamente desde mi mensaje. Si todavía no lo tienes, pídemelo en privado.</aside>
+    <noscript>Activa JavaScript para poder abrir el árbol.</noscript>
+  </main>
+  <script>
+    const input = document.getElementById('link');
+    const error = document.getElementById('error');
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      error.hidden = true;
+    });
+    document.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      const match = input.value.trim().match(
+        /^https:\/\/(?:www\.)?viscosoperosabroso\.com\/(v-[a-zA-Z0-9_-]{22})\/?(?:\?v=(\d{1,8}))?#([a-zA-Z0-9_-]{43})$/
+      );
+      if (!match) {
+        input.setAttribute('aria-invalid', 'true');
+        error.hidden = false;
+        input.focus();
+        input.select();
+        return;
+      }
+      const [, folder, version, key] = match;
+      input.value = '';
+      // La clave solo viaja en el fragmento del visor, nunca en la petición HTTP.
+      location.replace('/' + folder + '/' + (version ? '?v=' + version : '') + '#' + key);
+    });
+  </script>
+</body>
+</html>

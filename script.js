@@ -96,6 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
     navLinks.classList.remove("is-open");
     menuToggle.classList.remove("is-open");
     menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Abrir menú");
     body.classList.remove("menu-open");
   };
 
@@ -104,10 +105,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const isOpen = navLinks.classList.toggle("is-open");
     menuToggle.classList.toggle("is-open", isOpen);
     menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute("aria-label", isOpen ? "Cerrar menú" : "Abrir menú");
     body.classList.toggle("menu-open", isOpen);
     if (isOpen) {
       navbar?.classList.remove("hide");
     }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && navLinks?.classList.contains("is-open")) {
+      closeMenu();
+      menuToggle?.focus();
+    }
+  });
+  navLinks?.addEventListener("click", (event) => {
+    if (event.target.closest("a")) closeMenu();
   });
 
   document.addEventListener("click", (event) => {
@@ -133,7 +145,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     pageLinks.forEach((link) => {
-      link.classList.toggle("active", link.dataset.pageLink === nextPage);
+      const active = link.dataset.pageLink === nextPage;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     });
 
     document.title = `Antonio Valladares | ${pageTitles[nextPage] || `${nextPage.charAt(0).toUpperCase()}${nextPage.slice(1)}`}`;

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     name="description"
-    content="Portfolio personal de Antonio Valladares con secciones separadas para inicio, Commander, D&D y proyectos."
+    content="Proyectos de Antonio Valladares. Commander, Shadesmar, árbol familiar y D&amp;D."
   />
   <title>Antonio Valladares | Inicio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=21" />
 
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-96BWERYDM0"></script>
   <script>
@@ -30,7 +30,7 @@
   <div class="background-glow glow-right"></div>
 
   <header class="site-header">
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Navegación principal">
       <div class="navbar-content">
         <a class="brand" href="#inicio" data-page-link="inicio" aria-label="Ir al inicio">
           <span class="brand-mark">AV</span>
@@ -45,17 +45,24 @@
           aria-controls="nav-links"
           aria-label="Abrir menú"
         >
-          <span></span>
-          <span></span>
+          <span aria-hidden="true"></span>Menú
         </button>
 
         <div class="nav-panel">
           <ul class="nav-links" id="nav-links">
             <li><a href="#inicio" data-page-link="inicio">Inicio</a></li>
             <li><a href="#commander" data-page-link="commander">Commander</a></li>
+            <li><a href="/shadesmar/">Shadesmar</a></li>
+            <li>
+              <a class="family-link" href="/familia/" aria-label="Árbol familiar, acceso privado" rel="noreferrer">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+                </svg>
+                Árbol familiar
+              </a>
+            </li>
             <li><a href="#ilustraciones" data-page-link="ilustraciones">D&amp;D</a></li>
             <li><a href="#proyectos" data-page-link="proyectos">Proyectos</a></li>
-            <li><a href="/shadesmar/">Shadesmar</a></li>
           </ul>
 
           <button
@@ -79,22 +86,16 @@
       <div class="page-card home-hero">
         <div class="home-copy">
           <span class="eyebrow">Portfolio personal</span>
-          <h1>Una web a parches sin utilidad y sin proposito (un basurero)</h1>
+          <h1>Una web a parches sin utilidad y sin propósito (un basurero)</h1>
           <p>
             Soy Antonio. Programo (o eso intento), hago cosas que me gustan y que me son útiles.
-            La idea aquí es simple: hacer lo que se me vaya ocurriendo a ver donde acaba.
+            Aquí voy guardando lo que se me ocurre, a ver dónde acaba.
           </p>
-
-          <div class="home-actions">
-            <a class="button button-primary" href="/shadesmar/">Abrir Shadesmar</a>
-            <a class="button button-primary" href="#commander" data-page-link="commander">Abrir Commander</a>
-            <a class="button button-secondary" href="#proyectos" data-page-link="proyectos">Ver proyectos</a>
-          </div>
 
           <ul class="home-tags">
             <li>Desarrollo web</li>
             <li>Entretenimiento</li>
-            <li>Magics</li>
+            <li>Magic</li>
           </ul>
         </div>
 
@@ -106,39 +107,9 @@
               onerror="this.style.display='none';"
             />
           </div>
-
-          <div class="status-card">
-            <span class="card-tag">Ahora mismo</span>
-            <strong>Actualmente solo uso esta pagina para tener guardadas las cosas que voy haciendo.</strong>
-          </div>
         </div>
       </div>
 
-      <div class="shortcut-grid">
-        <a class="page-card shortcut-card" href="/shadesmar/">
-          <span class="card-tag">Cosmere</span>
-          <h2>Shadesmar</h2>
-          <p>Explora el atlas del Archivo de las Tormentas: mapas, personajes y recorrido por capítulos.</p>
-        </a>
-
-        <a class="page-card shortcut-card" href="#commander" data-page-link="commander">
-          <span class="card-tag">Commander</span>
-          <h2>Randomizer de comandantes</h2>
-          <p>Conectado a la API de Scryfall te saca commanders aleatorios para jugar con amigos.</p>
-        </a>
-
-        <a class="page-card shortcut-card" href="#ilustraciones" data-page-link="ilustraciones">
-          <span class="card-tag">Dungeons and Dragons</span>
-          <h2>D&amp;D</h2>
-          <p>Una carpeta donde poder consultar, actualizar y guardar tus fichas de personajes para jugar D&amp;D.</p>
-        </a>
-
-        <a class="page-card shortcut-card" href="#proyectos" data-page-link="proyectos">
-          <span class="card-tag">Proyectos</span>
-          <h2>Trabajo en curso</h2>
-          <p>Una sección más compacta para enseñar experimentos, utilidades y proyectos personales.</p>
-        </a>
-      </div>
     </section>
 
     <section class="page-view" data-page="commander" id="commander">
@@ -355,7 +326,6 @@
           <span class="card-tag">Cosmere</span>
           <h2>Shadesmar</h2>
           <p>Atlas interactivo del Archivo de las Tormentas, con mapas, personajes y recorrido por capítulos.</p>
-          <a class="button button-primary" href="/shadesmar/">Abrir Shadesmar</a>
         </article>
         <article class="page-card project-card">
           <span class="card-tag">Web</span>
@@ -393,6 +363,6 @@
     <p class="footer-note">© <span id="current-year"></span></p>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=21"></script>
 </body>
 </html>
