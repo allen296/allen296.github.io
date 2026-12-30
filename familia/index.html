@@ -117,7 +117,7 @@ async function displayTree({common:secret,extra}){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  const restricted=new Set(),overrides={}
  async function read(name,key=restricted.has(name)?extra:secret){
-  const res=await fetch(folder+name+'.bin?v=40',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=41',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),key,b.subarray(12))
@@ -223,6 +223,7 @@ async function displayTree({common:secret,extra}){
  try{welcomed=localStorage.getItem(cacheName+':intro-creditos')==='1'}catch{}
  const html=txt.decode(await read(files['index.html'])).replace('/*@welcomed@*/false',String(welcomed)).replace('/*@saved@*/null',()=>JSON.stringify(local).replaceAll('<','\\u003c'))
  main=frame(html,'',true)
+ main.allow='clipboard-write'
  $('gate').hidden=true;document.body.append(main)
 }
 </script></body></html>
