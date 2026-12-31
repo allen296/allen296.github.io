@@ -180,7 +180,10 @@ async function unlock(password){
  }
  try{return {common:await open(config)}}catch(err){
   if(err.name!=='OperationError')throw err
-  return {extra:await open(config.extra)}
+  try{return {extra:await open(config.extra)}}catch(ownerError){
+   if(ownerError.name!=='OperationError')throw ownerError
+   return signInMember(password)
+  }
  }
 }
 $('login').onsubmit=async event=>{
