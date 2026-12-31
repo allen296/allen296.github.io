@@ -67,7 +67,7 @@ iframe.private-view{position:fixed;inset:0;width:100%;height:100%;border:0;backg
 <script>
 'use strict';
 const $=s=>document.getElementById(s),txt=new TextDecoder(),bytes=new TextEncoder()
-const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu","extra":{"catalog":"YFARJy470QTdaVahXMdAHw","salt":"VnWcVpiZH0La1yVrdwiN9vozC/LLRcD6","iv":"oU/b/iGwiTup/t9S","iterations":1200000,"box":"xA4BcNtab+1gp/2ud/tNmpC3mzaT151TmemsmgsJ4pET1bL9vOLpg372bjaNiOCn"},"roles":{"reader":{"iv":"jv0jhlrngp3-5gcf","box":"xDPcW4u8CKQHt6wo-9B9IspEAwfyDxYQxH6dYpG3OwIZR9TiEmvW_tcOa9LTSOkOj7pGITorIIE1CmI2fWRZbzhcf0AiCOA"},"owner":{"iv":"2_NMqIYWQY2FbaYK","box":"s3_MxDhzdHRLHybqUdwo9UdOdTGBtu5uWRxKlbU0w6zWXG2KDgYndefQ0Hyml-ByjUsoEEtqOEZZkYhPB8bDWKLrMOB7-JFL9ctLYBN-gFsC7XFMrX2-nhHgMwtPL6tRqlcccHDRBA5pRKqPXp-QjrfS-GBDIT3BeJ_XzqNd"},"writer":{"salt":"q5_arpd0NQk2ybHUfKQdOg","iterations":650000,"iv":"1QtUcj_O1V3Y2zlT","box":"P-Sx2dVasPv6C_lg_itSxHtjmaQFsbAGqutq86wHGRVk4rc4SP8Ros2g_nD2i4Uo1bUEisuRzF0JBWzcYKLa8lLdo50VWj7B7fU3yakDBWPdIZ-rkIWHJrqHh3PUezIQVDqNnXqHJgUyKYGhBZ2fg2IUX8h6OktyqbCu6KmiY0qiZCTa2aFOwkIcFCCDet9s3SxiTIGAMtc934MqhVScRMWCuf54GNXJnSiFBn1x7cJl6qS8QQ"}}}
+const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu","extra":{"catalog":"YFARJy470QTdaVahXMdAHw","salt":"VnWcVpiZH0La1yVrdwiN9vozC/LLRcD6","iv":"oU/b/iGwiTup/t9S","iterations":1200000,"box":"xA4BcNtab+1gp/2ud/tNmpC3mzaT151TmemsmgsJ4pET1bL9vOLpg372bjaNiOCn"},"roles":{"reader":{"iv":"5kG6Nimu_q_XqFvv","box":"OAMtBrcHI1ogXt80pG3FjoX0PrP4cyf8LC1zgKO4ppGm8Zn7jamCBjzRxCjKN6wVAZ2BKws5U9V1yZohxgmEYq9nGEcVp38"},"owner":{"iv":"JaLf8H_PaCQuemT9","box":"fYeWlbNc64AUen3t1utCcs-kOjPnTDuSCAdCnzVyOnwVi1bKL-SxNBzEC7fD1BEm9IKS5IFYvpKIDK0j1RC4oESAXfJpFsFgrb888yGPcxLfY-4ZVEdeM-3BhMRPXhQo-VZHXioYJhXGl12SVv8VuhOkDPZFmbm7zp9JuIu-xNNJiDUVWIK4St6SgMoasSY-zm_D6-aZ8xMPQ70m3NI_MBdHYDWNNDUEziM2Y9QN82_-_K_uxA"}}}
 const folder='/'+config.id+'/'
 const unpack=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
 const input=$('password'),submit=$('submit'),error=$('error')
@@ -83,17 +83,36 @@ async function credentials(key,role){
  const box=config.roles[role]
  return JSON.parse(txt.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack(box.iv),additionalData:bytes.encode('aportaciones/'+role)},key,unpack(box.box))))
 }
+const encodeToken=buf=>btoa(String.fromCharCode(...buf)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
+const toHex=buf=>Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('')
+async function memberKeys(password){
+ const base=await crypto.subtle.importKey('raw',bytes.encode(password),'PBKDF2',false,['deriveBits'])
+ const pair=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:650000,salt:bytes.encode(config.id+'/collaborator/v1')},base,512))
+ return {token:encodeToken(pair.slice(0,32)),key:await crypto.subtle.importKey('raw',pair.slice(32),'AES-GCM',false,['encrypt','decrypt'])}
+}
+async function remote(token,data,delay=30000){
+ const res=await fetch('https://www.commazos.com/arbol-v1/',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(delay),
+  headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(!res.ok)throw Error(String(res.status))
+ return res.json()
+}
+async function signInMember(password){
+ const {key,token}=await memberKeys(password)
+ let response
+ try{response=await remote(token,{op:'login'})}
+ catch(e){if(e.message==='403')throw new DOMException('Acceso no disponible','OperationError');throw e}
+ const b=unpack(response.access)
+ const payload=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:bytes.encode('arbol/v1/invitacion/'+response.id)},key,b.slice(12))
+ const writer={...JSON.parse(txt.decode(payload)),token}
+ const common=await crypto.subtle.importKey('raw',unpack(writer.common),'AES-GCM',false,['encrypt','decrypt'])
+ return {writer,common}
+}
 async function contributions(common,extra,writer){
  const role=extra?'owner':writer?'writer':'reader'
  const settings=writer||await credentials(extra||common,role)
  const secret=settings.secret&&await crypto.subtle.importKey('raw',unpack(settings.secret),'AES-GCM',false,['encrypt','decrypt'])
- async function call(data,delay=30000){
-  const res=await fetch('https://www.commazos.com/arbol-v1/',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(delay),
-   headers:{Authorization:'Bearer '+settings.token,'Content-Type':'application/json'},body:JSON.stringify(data)})
-  if(!res.ok)throw Error(String(res.status))
-  return res.json()
- }
- const params=(key,id,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode('arbol/v1/'+(key===secret?'revision':'publicada')+'/'+id)})
+ const call=(data,delay)=>remote(settings.token,data,delay)
+ const params=(key,id,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode('arbol/v1/'+(key===secret?'revision':key===common?'publicada':key===extra?'persona':'invitacion')+'/'+id)})
  async function seal(key,id,value){
   const iv=crypto.getRandomValues(new Uint8Array(12))
   const buf=new Uint8Array(await crypto.subtle.encrypt(params(key,id,iv),key,bytes.encode(JSON.stringify(value))))
@@ -105,6 +124,13 @@ async function contributions(common,extra,writer){
   const raw=unpack(box)
   return JSON.parse(txt.decode(await crypto.subtle.decrypt(params(key,id,raw.slice(0,12)),key,raw.slice(12))))
  }
+ async function members(){
+  const {members}=await call({op:'members'})
+  return Promise.all(members.map(async m=>{
+   const {name,password}=await read(extra,m.id,m.label)
+   return {id:m.id,created:m.created,revoked:m.revoked,name,password:m.revoked?'':password}
+  }))
+ }
  let feed
  try{
   const {items,rev}=await call({op:'feed'},15000)
@@ -113,9 +139,24 @@ async function contributions(common,extra,writer){
  async function handle({op,id,rev,value}){
   if(op==='send'&&writer)return call({op,id,box:await seal(secret,id,value)})
   if(!extra)throw Error('403')
+  if(op==='members')return members()
+  if(op==='invite'){
+   if(typeof value!=='string'||!value.trim()||value.length>60)throw Error('400')
+   const id=toHex(crypto.getRandomValues(new Uint8Array(16)))
+   const password='C-'+encodeToken(crypto.getRandomValues(new Uint8Array(18)))
+   const {key,token}=await memberKeys(password)
+   const digest=toHex(await crypto.subtle.digest('SHA-256',bytes.encode(token)))
+   const access=await seal(key,id,{secret:settings.secret,common:settings.common})
+   const label=await seal(extra,id,{name:value.trim(),password})
+   await call({op,id,digest,access,label})
+   return {id}
+  }
+  if(op==='revoke')return call({op,id})
   if(op==='inbox'){
    const result=await call({op})
+   const names=new Map((await members()).map(m=>[m.id,m.name]))
    for(const r of result.items){
+    r.account=names.get(r.sender)||'Acceso anterior'
     try{r.value=await read(secret,r.id,r.envelope)}catch{r.value=null}
     delete r.envelope
    }
@@ -129,6 +170,7 @@ async function contributions(common,extra,writer){
 }
 
 async function unlock(password){
+ if(/^C-[a-zA-Z0-9_-]{24}$/.test(password))return signInMember(password)
  const base=await crypto.subtle.importKey('raw',bytes.encode(password),'PBKDF2',false,['deriveKey'])
  async function open(access){
   const wrapping=await crypto.subtle.deriveKey({name:'PBKDF2',salt:unpack(access.salt),iterations:access.iterations,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['unwrapKey'])
@@ -138,14 +180,7 @@ async function unlock(password){
  }
  try{return {common:await open(config)}}catch(err){
   if(err.name!=='OperationError')throw err
-  try{return {extra:await open(config.extra)}}catch(e){
-   if(e.name!=='OperationError')throw e
-   const {salt,iterations}=config.roles.writer
-   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:unpack(salt),iterations,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])
-   const writer=await credentials(k,'writer')
-   const common=await crypto.subtle.importKey('raw',unpack(writer.common),'AES-GCM',false,['encrypt','decrypt'])
-   return {common,writer}
-  }
+  return {extra:await open(config.extra)}
  }
 }
 $('login').onsubmit=async event=>{
@@ -161,7 +196,7 @@ $('login').onsubmit=async event=>{
   await displayTree(secret)
  }catch(err){
   if(!secret&&err.name==='OperationError'){
-   error.textContent='Contraseña incorrecta. Revisa las mayúsculas y los signos de puntuación.'
+   error.textContent='Contraseña incorrecta o acceso desactivado. Revisa las mayúsculas y los signos de puntuación.'
    input.setAttribute('aria-invalid','true')
   }else error.textContent=secret?'No se pudo cargar el árbol. Comprueba tu conexión y vuelve a intentarlo.':'No se pudo comprobar la contraseña. Abre esta página en un navegador actualizado con HTTPS.'
   error.hidden=false
@@ -173,7 +208,7 @@ async function displayTree({common:secret,extra,writer}){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  const restricted=new Set(),overrides={}
  async function read(name,key=restricted.has(name)?extra:secret){
-  const res=await fetch(folder+name+'.bin?v=46',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=47',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),key,b.subarray(12))
