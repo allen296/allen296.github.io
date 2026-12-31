@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src 'self' https://www.commazos.com/arbol-v1/; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Árbol familiar · Acceso privado</title><link rel="icon" href="data:,">
 <style>
 body{margin:0;color:#243d31;background:#f8f7f1;font:16px/1.5 system-ui,sans-serif}
@@ -67,7 +67,7 @@ iframe.private-view{position:fixed;inset:0;width:100%;height:100%;border:0;backg
 <script>
 'use strict';
 const $=s=>document.getElementById(s),txt=new TextDecoder(),bytes=new TextEncoder()
-const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu","extra":{"catalog":"YFARJy470QTdaVahXMdAHw","salt":"VnWcVpiZH0La1yVrdwiN9vozC/LLRcD6","iv":"oU/b/iGwiTup/t9S","iterations":1200000,"box":"xA4BcNtab+1gp/2ud/tNmpC3mzaT151TmemsmgsJ4pET1bL9vOLpg372bjaNiOCn"}}
+const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu","extra":{"catalog":"YFARJy470QTdaVahXMdAHw","salt":"VnWcVpiZH0La1yVrdwiN9vozC/LLRcD6","iv":"oU/b/iGwiTup/t9S","iterations":1200000,"box":"xA4BcNtab+1gp/2ud/tNmpC3mzaT151TmemsmgsJ4pET1bL9vOLpg372bjaNiOCn"},"roles":{"reader":{"iv":"jv0jhlrngp3-5gcf","box":"xDPcW4u8CKQHt6wo-9B9IspEAwfyDxYQxH6dYpG3OwIZR9TiEmvW_tcOa9LTSOkOj7pGITorIIE1CmI2fWRZbzhcf0AiCOA"},"owner":{"iv":"2_NMqIYWQY2FbaYK","box":"s3_MxDhzdHRLHybqUdwo9UdOdTGBtu5uWRxKlbU0w6zWXG2KDgYndefQ0Hyml-ByjUsoEEtqOEZZkYhPB8bDWKLrMOB7-JFL9ctLYBN-gFsC7XFMrX2-nhHgMwtPL6tRqlcccHDRBA5pRKqPXp-QjrfS-GBDIT3BeJ_XzqNd"},"writer":{"salt":"q5_arpd0NQk2ybHUfKQdOg","iterations":650000,"iv":"1QtUcj_O1V3Y2zlT","box":"P-Sx2dVasPv6C_lg_itSxHtjmaQFsbAGqutq86wHGRVk4rc4SP8Ros2g_nD2i4Uo1bUEisuRzF0JBWzcYKLa8lLdo50VWj7B7fU3yakDBWPdIZ-rkIWHJrqHh3PUezIQVDqNnXqHJgUyKYGhBZ2fg2IUX8h6OktyqbCu6KmiY0qiZCTa2aFOwkIcFCCDet9s3SxiTIGAMtc934MqhVScRMWCuf54GNXJnSiFBn1x7cJl6qS8QQ"}}}
 const folder='/'+config.id+'/'
 const unpack=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
 const input=$('password'),submit=$('submit'),error=$('error')
@@ -79,6 +79,55 @@ $('toggle').onclick=()=>mask(input.type!=='password')
 input.oninput=()=>{error.hidden=true;input.removeAttribute('aria-invalid')}
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
 if(location.hash)history.replaceState(null,'',location.pathname)
+async function credentials(key,role){
+ const box=config.roles[role]
+ return JSON.parse(txt.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unpack(box.iv),additionalData:bytes.encode('aportaciones/'+role)},key,unpack(box.box))))
+}
+async function contributions(common,extra,writer){
+ const role=extra?'owner':writer?'writer':'reader'
+ const settings=writer||await credentials(extra||common,role)
+ const secret=settings.secret&&await crypto.subtle.importKey('raw',unpack(settings.secret),'AES-GCM',false,['encrypt','decrypt'])
+ async function call(data,delay=30000){
+  const res=await fetch('https://www.commazos.com/arbol-v1/',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(delay),
+   headers:{Authorization:'Bearer '+settings.token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+  if(!res.ok)throw Error(String(res.status))
+  return res.json()
+ }
+ const params=(key,id,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode('arbol/v1/'+(key===secret?'revision':'publicada')+'/'+id)})
+ async function seal(key,id,value){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const buf=new Uint8Array(await crypto.subtle.encrypt(params(key,id,iv),key,bytes.encode(JSON.stringify(value))))
+  let out=String.fromCharCode(...iv)
+  for(let n=0;n<buf.length;n+=16384)out+=String.fromCharCode(...buf.subarray(n,n+16384))
+  return btoa(out)
+ }
+ async function read(key,id,box){
+  const raw=unpack(box)
+  return JSON.parse(txt.decode(await crypto.subtle.decrypt(params(key,id,raw.slice(0,12)),key,raw.slice(12))))
+ }
+ let feed
+ try{
+  const {items,rev}=await call({op:'feed'},15000)
+  feed={role,rev,items:await Promise.all(items.map(async r=>({id:r.id,value:await read(common,r.id,r.published)})))}
+ }catch{feed={role,offline:true,items:[]}}
+ async function handle({op,id,rev,value}){
+  if(op==='send'&&writer)return call({op,id,box:await seal(secret,id,value)})
+  if(!extra)throw Error('403')
+  if(op==='inbox'){
+   const result=await call({op})
+   for(const r of result.items){
+    try{r.value=await read(secret,r.id,r.envelope)}catch{r.value=null}
+    delete r.envelope
+   }
+   return result
+  }
+  if(op==='approve')return call({op,id,rev,box:await seal(common,id,value)})
+  if(['reject','undo','reopen'].includes(op))return call({op,id,rev})
+  throw Error('403')
+ }
+ return {feed,handle}
+}
+
 async function unlock(password){
  const base=await crypto.subtle.importKey('raw',bytes.encode(password),'PBKDF2',false,['deriveKey'])
  async function open(access){
@@ -89,7 +138,14 @@ async function unlock(password){
  }
  try{return {common:await open(config)}}catch(err){
   if(err.name!=='OperationError')throw err
-  return {extra:await open(config.extra)}
+  try{return {extra:await open(config.extra)}}catch(e){
+   if(e.name!=='OperationError')throw e
+   const {salt,iterations}=config.roles.writer
+   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:unpack(salt),iterations,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])
+   const writer=await credentials(k,'writer')
+   const common=await crypto.subtle.importKey('raw',unpack(writer.common),'AES-GCM',false,['encrypt','decrypt'])
+   return {common,writer}
+  }
  }
 }
 $('login').onsubmit=async event=>{
@@ -113,11 +169,11 @@ $('login').onsubmit=async event=>{
   input.focus();input.select()
  }
 }
-async function displayTree({common:secret,extra}){
+async function displayTree({common:secret,extra,writer}){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  const restricted=new Set(),overrides={}
  async function read(name,key=restricted.has(name)?extra:secret){
-  const res=await fetch(folder+name+'.bin?v=45',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=46',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),key,b.subarray(12))
@@ -129,6 +185,7 @@ async function displayTree({common:secret,extra}){
   Object.assign(overrides,bundle.files)
   for(const name of Object.values(overrides))restricted.add(name)
  }
+ const channel=contributions(secret,extra,writer)
  const files={...JSON.parse(txt.decode(await read(config.catalog))),...overrides}
  const cacheName='vista:'+folder
  const editable=!!extra
@@ -150,6 +207,7 @@ async function displayTree({common:secret,extra}){
   for(let i=0;i<sealed.length;i+=16384)content+=String.fromCharCode(...sealed.subarray(i,i+16384))
   localStorage.setItem(cacheName+':personal',btoa(content))
  }
+ const shared=await channel
  let viewer=null,main=null,current=null,stack=[],busy=false,timer
  function notice(message,duration){
   clearTimeout(timer);$('msg').hidden=!message;$('msg').textContent=message
@@ -163,7 +221,7 @@ async function displayTree({common:secret,extra}){
  function frame(blob,anchor,html){
   const f=document.createElement('iframe')
   f.className='private-view'
-  if(html)f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox'+(editable?' allow-forms allow-downloads allow-modals':''))
+  if(html)f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox'+(editable?' allow-forms allow-downloads allow-modals':writer?' allow-forms':''))
   f.referrerPolicy='no-referrer';f.title='Contenido privado'
   if(html)f.srcdoc=blob.replace('/*@anchor@*/""',()=>JSON.stringify(anchor).replaceAll('<','\\u003c'))
   else f.src=URL.createObjectURL(blob)+anchor
@@ -204,6 +262,12 @@ async function displayTree({common:secret,extra}){
   const home=e.source===main?.contentWindow,inside=viewer?.contentWindow&&e.source===viewer.contentWindow
   if(!home&&!inside||!e.data||e.origin!=='null')return
   const {action,path,hash,content}=e.data
+  if(home&&action==='contribute'){
+   const {request}=e.data
+   try{e.source.postMessage({request,result:await shared.handle(content)},'*')}
+   catch(err){e.source.postMessage({request,failure:err.message},'*')}
+   return
+  }
   if(action==='logout'&&home){await storeQueue;location.reload();return}
   if(action==='welcomed'&&home){
    try{localStorage.setItem(cacheName+':intro-creditos','1')}catch{}
@@ -222,7 +286,7 @@ async function displayTree({common:secret,extra}){
  let welcomed=false
  try{welcomed=localStorage.getItem(cacheName+':intro-creditos')==='1'}catch{}
  const html=txt.decode(await read(files['index.html'])).replace('/*@welcomed@*/false',String(welcomed)).replace('/*@saved@*/null',()=>JSON.stringify(local).replaceAll('<','\\u003c'))
- main=frame(html,'',true)
+ main=frame(html.replace('/*@shared@*/null',()=>JSON.stringify(shared.feed).replaceAll('<','\\u003c')),'',true)
  main.allow='clipboard-write'
  $('gate').hidden=true;document.body.append(main)
 }
