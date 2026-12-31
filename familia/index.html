@@ -67,7 +67,7 @@ iframe.private-view{position:fixed;inset:0;width:100%;height:100%;border:0;backg
 <script>
 'use strict';
 const $=s=>document.getElementById(s),txt=new TextDecoder(),bytes=new TextEncoder()
-const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu","extra":{"catalog":"YFARJy470QTdaVahXMdAHw","salt":"VnWcVpiZH0La1yVrdwiN9vozC/LLRcD6","iv":"oU/b/iGwiTup/t9S","iterations":1200000,"box":"xA4BcNtab+1gp/2ud/tNmpC3mzaT151TmemsmgsJ4pET1bL9vOLpg372bjaNiOCn"},"roles":{"reader":{"iv":"5kG6Nimu_q_XqFvv","box":"OAMtBrcHI1ogXt80pG3FjoX0PrP4cyf8LC1zgKO4ppGm8Zn7jamCBjzRxCjKN6wVAZ2BKws5U9V1yZohxgmEYq9nGEcVp38"},"owner":{"iv":"JaLf8H_PaCQuemT9","box":"fYeWlbNc64AUen3t1utCcs-kOjPnTDuSCAdCnzVyOnwVi1bKL-SxNBzEC7fD1BEm9IKS5IFYvpKIDK0j1RC4oESAXfJpFsFgrb888yGPcxLfY-4ZVEdeM-3BhMRPXhQo-VZHXioYJhXGl12SVv8VuhOkDPZFmbm7zp9JuIu-xNNJiDUVWIK4St6SgMoasSY-zm_D6-aZ8xMPQ70m3NI_MBdHYDWNNDUEziM2Y9QN82_-_K_uxA"}}}
+const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu","extra":{"catalog":"YFARJy470QTdaVahXMdAHw","salt":"VnWcVpiZH0La1yVrdwiN9vozC/LLRcD6","iv":"oU/b/iGwiTup/t9S","iterations":1200000,"box":"xA4BcNtab+1gp/2ud/tNmpC3mzaT151TmemsmgsJ4pET1bL9vOLpg372bjaNiOCn"},"roles":{"reader":{"iv":"EL6nHiQeKiAadlGJ","box":"pZjd5RbbyY_8dyfqNAQcKGwUD6E1Xb6_xm192G2SjJUIiL59sIf7SKqvwtI4Dn8r43hBt2Q9Tfj1245eWzB1D5g2ZOs_m3o"},"owner":{"iv":"aKAEQ33KAAARx0-H","box":"Nr_gQK2cYlNpHpW5tpH3rLNVaMyIqyyjQjDUpUhCpl8ghrOyIIqjS6OjirrGwQbAMuuq1DKX-iVrQhjmESsfWCccEVWwwt-lT1s-1SqdNq4OpUDBy1D6idl5SWrPC9Qvf3rl8Q3EE0xY7APTixeHHJEDFyjFn4UIGumyJ8jxTgXPNoqgte0Zma1kGgGkwhriuYhnOTOViMD99YRIsqsbMXPHGU_5_YL5W7jYYcdu6Equq5R92w"}}}
 const folder='/'+config.id+'/'
 const unpack=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
 const input=$('password'),submit=$('submit'),error=$('error')
@@ -211,7 +211,7 @@ async function displayTree({common:secret,extra,writer}){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  const restricted=new Set(),overrides={}
  async function read(name,key=restricted.has(name)?extra:secret){
-  const res=await fetch(folder+name+'.bin?v=47',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=49',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),key,b.subarray(12))
@@ -246,6 +246,21 @@ async function displayTree({common:secret,extra,writer}){
   localStorage.setItem(cacheName+':personal',btoa(content))
  }
  const shared=await channel
+ // Separar preferencias de lectura, colaboración y edición de las copias del árbol.
+ const viewName=cacheName+':tree-v1:'+shared.feed.role+(writer?':'+toHex(await crypto.subtle.digest('SHA-256',bytes.encode('vista/'+writer.token))).slice(0,32):'')
+ const viewKey=extra||secret
+ try{
+  const saved=localStorage.getItem(viewName)
+  if(saved){
+   const raw=unpack(saved)
+   shared.feed.view=txt.decode(await crypto.subtle.decrypt(params(viewName,raw.slice(0,12)),viewKey,raw.slice(12)))
+  }
+ }catch{}
+ async function keepView(content){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const body=new Uint8Array(await crypto.subtle.encrypt(params(viewName,iv),viewKey,bytes.encode(content)))
+  localStorage.setItem(viewName,btoa(String.fromCharCode(...iv,...body)))
+ }
  let viewer=null,main=null,current=null,stack=[],busy=false,timer
  function notice(message,duration){
   clearTimeout(timer);$('msg').hidden=!message;$('msg').textContent=message
@@ -307,6 +322,10 @@ async function displayTree({common:secret,extra,writer}){
    return
   }
   if(action==='logout'&&home){await storeQueue;location.reload();return}
+  if(action==='treeView'&&home&&typeof content==='string'&&content.length<=2048){
+   storeQueue=storeQueue.then(()=>keepView(content)).catch(()=>notice('Este navegador no ha podido recordar la vista.',3500))
+   return
+  }
   if(action==='welcomed'&&home){
    try{localStorage.setItem(cacheName+':intro-creditos','1')}catch{}
    return
