@@ -67,7 +67,7 @@ iframe.private-view{position:fixed;inset:0;width:100%;height:100%;border:0;backg
 <script>
 'use strict';
 const $=s=>document.getElementById(s),txt=new TextDecoder(),bytes=new TextEncoder()
-const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu","extra":{"catalog":"YFARJy470QTdaVahXMdAHw","salt":"VnWcVpiZH0La1yVrdwiN9vozC/LLRcD6","iv":"oU/b/iGwiTup/t9S","iterations":1200000,"box":"xA4BcNtab+1gp/2ud/tNmpC3mzaT151TmemsmgsJ4pET1bL9vOLpg372bjaNiOCn"},"roles":{"reader":{"iv":"EL6nHiQeKiAadlGJ","box":"pZjd5RbbyY_8dyfqNAQcKGwUD6E1Xb6_xm192G2SjJUIiL59sIf7SKqvwtI4Dn8r43hBt2Q9Tfj1245eWzB1D5g2ZOs_m3o"},"owner":{"iv":"aKAEQ33KAAARx0-H","box":"Nr_gQK2cYlNpHpW5tpH3rLNVaMyIqyyjQjDUpUhCpl8ghrOyIIqjS6OjirrGwQbAMuuq1DKX-iVrQhjmESsfWCccEVWwwt-lT1s-1SqdNq4OpUDBy1D6idl5SWrPC9Qvf3rl8Q3EE0xY7APTixeHHJEDFyjFn4UIGumyJ8jxTgXPNoqgte0Zma1kGgGkwhriuYhnOTOViMD99YRIsqsbMXPHGU_5_YL5W7jYYcdu6Equq5R92w"}}}
+const config={"id":"v-IROXlO2yWiaYrNy458YrEQ","catalog":"cwm1FD1OaSIuRqcCvotnEA","iterations":1200000,"salt":"G9FiRgHRPb4SyaF4auzlYmRfiDpqdNb8","iv":"mPaK5Qm7ELK+W/bE","box":"tlT5oQmKAz6zFo6UxZNw0MkBZNN1u/MvwpaGZ3pHMyyDdbcGHQjGQwSE/ahKEctu","extra":{"catalog":"YFARJy470QTdaVahXMdAHw","salt":"VnWcVpiZH0La1yVrdwiN9vozC/LLRcD6","iv":"oU/b/iGwiTup/t9S","iterations":1200000,"box":"xA4BcNtab+1gp/2ud/tNmpC3mzaT151TmemsmgsJ4pET1bL9vOLpg372bjaNiOCn"},"roles":{"reader":{"iv":"eNSg04CqPz1WJUlL","box":"lfYDlRZjItQPvfd9Ebh4l8y4ba-OCceakFh-tRcfB8PKr5KfYs-RSP8rB6nq5H-RBP93bl_szf8JexnBfjmMg1R9OZXoDcI"},"owner":{"iv":"cgTDTQt66Ej2JK4w","box":"QBTYDsWHkJQMB-YACNMExC3ErUsBKUXowlX7V0x_BdsFOvgv0LlLeho_3Ze7z4-qk7yElxZyncLAl_Ctd4qnVPGckJw-yDSbqQd9moMygQcMHXsix342k4gO00wHrWe-vxPeDYO7zExxRoyrldn_6O5J55MBINAqyNKV8ABIO6omeLFXgFTbVEl4W8vyNFAf38pUajO7WBgDd4zgkB-f9BVc0BSgECeofUUEHiOZgXWTl2fiZw"}}}
 const folder='/'+config.id+'/'
 const unpack=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
 const input=$('password'),submit=$('submit'),error=$('error')
@@ -211,7 +211,7 @@ async function displayTree({common:secret,extra,writer}){
  const params=(name,iv)=>({name:'AES-GCM',iv,additionalData:bytes.encode(name),tagLength:128})
  const restricted=new Set(),overrides={}
  async function read(name,key=restricted.has(name)?extra:secret){
-  const res=await fetch(folder+name+'.bin?v=49',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
+  const res=await fetch(folder+name+'.bin?v=57',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'})
   if(!res.ok)throw Error('recurso')
   const b=new Uint8Array(await res.arrayBuffer())
   const zip=await crypto.subtle.decrypt(params(name,b.slice(0,12)),key,b.subarray(12))
