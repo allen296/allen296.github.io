@@ -16,7 +16,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const pageTitles = {
     inicio: "Inicio",
     commander: "Commander",
-    ilustraciones: "D&D",
     proyectos: "Proyectos"
   };
   let previewTimer = null;

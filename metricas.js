@@ -69,11 +69,14 @@
   window.addEventListener('storage',e=>{if(!e.key||e.key===key)apply(read())});
   window.addEventListener('pageshow',e=>{if(e.persisted)apply(read())});
   function home(){
-    const route=()=>allowed(location.hash.slice(1),'commander proyectos ilustraciones')||'inicio';
-    view=route();
-    window.addEventListener('hashchange',()=>{if(view!==route()){view=route();send()}});
+    if(site==='inicio'){
+      const route=()=>allowed(location.hash.slice(1),'commander proyectos')||'inicio';
+      view=route();
+      window.addEventListener('hashchange',()=>{if(view!==route()){view=route();send()}});
+    }
     document.addEventListener('click',e=>{
       const a=e.target.closest('a');
+      if(a?.href==='https://www.commazos.com/')send('portada_proyecto','commazos');
       if(a?.pathname==='/familia/'||a?.pathname==='/shadesmar/')send('portada_proyecto',a.pathname==='/familia/'?'familia':'shadesmar');
       if(e.target.closest('#theme-toggle'))send('portada_tema');
     },true);
@@ -160,8 +163,7 @@
       if(records.some(r=>r.target.matches('.objectNote')&&!r.target.hidden))send('casa_mueble','interactivo');
     }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
   }
-  if(site==='inicio')home();
-  if(site==='inicio'||site==='commander')cards();
+  if(site==='inicio'||site==='commander'){home();cards()}
   if(site==='shadesmar'||site==='conexiones')atlas();
   if(site==='casa')house();
   if(site==='familia')family();
