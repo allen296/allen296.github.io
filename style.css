@@ -1015,6 +1015,73 @@ body[data-page="commander"] .randomize-button {
   }
 }
 
+/* La cabecera y los controles conservan su altura. Las cartas se reparten el resto. */
+@media (min-width: 981px) {
+  body[data-page="commander"] {
+    --table-gap: clamp(6px, 2.5dvh - 14px, 14px);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    height: 100dvh;
+  }
+
+  body[data-page="commander"] .site-main {
+    display: grid;
+    width: 100%;
+    max-height: 946px;
+    padding-block: var(--table-gap);
+  }
+
+  #commander.is-active,
+  #commander .commander-shell {
+    display: grid;
+  }
+
+  #commander.is-active {
+    /* El desplazamiento de entrada de las otras secciones supera el margen inferior. */
+    animation: none;
+  }
+
+  #commander .commander-shell {
+    grid-template-rows: auto 1fr;
+    padding: var(--table-gap);
+  }
+
+  #commander .commander-toolbar {
+    margin-bottom: var(--table-gap);
+  }
+
+  #commander .players-grid {
+    grid-template-rows: repeat(2, 1fr);
+    gap: var(--table-gap);
+  }
+
+  #commander .player-card {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding-block: var(--table-gap);
+  }
+
+  #commander .player-options {
+    margin-top: 0;
+  }
+
+  #commander .player-stage {
+    container-type: size;
+    min-height: 110px;
+    grid-template-columns: 76px auto 76px;
+    margin-top: calc(var(--table-gap) * 0.75);
+  }
+
+  #commander .card-container {
+    width: min(210px, 100cqh * 5 / 7);
+    height: auto;
+  }
+
+  #commander .player-status {
+    margin-top: calc(var(--table-gap) / 2);
+  }
+}
+
 @media (min-width: 981px) and (max-width: 1100px) {
   .nav-links { gap: 2px; }
   .nav-links a { padding-inline: 10px; }
