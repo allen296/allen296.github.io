@@ -341,8 +341,10 @@ document.addEventListener("DOMContentLoaded", () => {
           container.classList.remove("loading", "unflipped");
           container.classList.add("flipped");
           status.textContent = data.name || "";
+          window.dispatchEvent(new CustomEvent("vps:carta", { detail: data.id || "ok" }));
         } catch (error) {
           resetCard(container, frontImg, status, "Error");
+          window.dispatchEvent(new CustomEvent("vps:carta", { detail: "error" }));
         }
       });
 

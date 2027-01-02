@@ -369,7 +369,7 @@ function raiseMarker(g){const parent=g.parentNode;if(!parent)return;if(parent.la
 function closeCharacter(){detailOpen=false;followedCharacter=null;render();}
 function focusCharacter(id){
  if(identityId(selected)===identityId(id)&&detailOpen){closeCharacter();return;}
- followedCharacter=null;selected=id;detailOpen=true;render({expandSelection:true});
+ followedCharacter=null;selected=id;detailOpen=true;render({expandSelection:true});window.dispatchEvent(new CustomEvent('vps:personaje',{detail:id}));
 }
 function mapGroupName(members){
  const names={physical:new Set(),cognitive:new Set()};

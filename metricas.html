@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; img-src https://*.google-analytics.com https://*.googletagmanager.com; base-uri 'none'">
+<title>Estadísticas</title><style>body{height:2000px;margin:0}</style><body>
+<script>
+'use strict';
+// Ventana de medición sin formularios, enlaces, historial ni contenido de los proyectos.
+if (parent !== window && location.origin === 'https://www.viscosoperosabroso.com') {
+  const id = 'G-96BWERYDM0';
+  const pages = {
+    inicio:['/','Inicio'], commander:['/commander.html','Commander'], ilustraciones:['/ilustraciones/','Ilustraciones'],
+    proyectos:['/proyectos/','Proyectos'], shadesmar:['/shadesmar/','Shadesmar'],
+    conexiones:['/shadesmar/conexiones.html','Conexiones'], casa:['/casa-3d/','Casa 3D'], familia:['/familia/','Árbol familiar']
+  };
+  window.dataLayer=[];
+  function gtag(){ dataLayer.push(arguments) }
+  let started=false, page='';
+  window.addEventListener('message',e=>{
+    if(e.origin!==location.origin || e.source!==parent || e.data?.type!=='vps:ga4')return;
+    const {view,event,option}=e.data;
+    if(!Object.hasOwn(pages,view))return;
+    const [path,title]=pages[view];
+    const fields={page_location:location.origin+path,page_title:title,page_referrer:'',proyecto:view,content_group:view};
+    if(['inicio','commander','ilustraciones','proyectos'].includes(view)&&e.data.origin){
+      try{const u=new URL(e.data.origin);if(/^https?:$/.test(u.protocol))fields.page_referrer=u.origin+'/'}catch{}
+    }
+    if(!started){
+      started=true;
+      gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_personalization:'denied',ad_user_data:'denied'});
+      gtag('js',new Date());
+      gtag('config',id,{...fields,send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});
+      const tag=document.createElement('script');
+      tag.src='https://www.googletagmanager.com/gtag/js?id='+id;tag.async=true;document.head.append(tag);
+    }
+    if(view!==page){
+      page=view;
+      gtag('set',fields);
+      gtag('event','page_view',fields);
+    }
+    if(event && /^(arbol|casa|commander|shadesmar|portada)_[a-z_]{1,28}$/.test(event)){
+      if(option && /^[a-z0-9_-]{1,48}$/.test(option))fields.opcion=option;
+      gtag('event',event,fields);
+    }
+  });
+  parent.postMessage('vps:ready',location.origin);
+}
+</script></html>

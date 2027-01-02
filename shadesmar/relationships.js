@@ -54,7 +54,7 @@ function relationshipSources(record){
  return '<details class="relationship-source"><summary>Referencia y certeza</summary><p>'+escapeHtml(citation)+'</p>'+notes+'</details>';
 }
 const relationSceneLabel=at=>sceneLabel(scenes[index.get(at.sceneId)]);
-function selectRelationshipPerson(id){relationshipFocus=id;if(selected!==id)followedCharacter=null;selected=id;detailOpen=true;relationshipOther='';relationshipEdges=[];renderRelationships();}
+function selectRelationshipPerson(id){relationshipFocus=id;window.dispatchEvent(new CustomEvent('vps:personaje',{detail:id}));if(selected!==id)followedCharacter=null;selected=id;detailOpen=true;relationshipOther='';relationshipEdges=[];renderRelationships();}
 function showAtlasView(view){atlasView=view;if(view==='relationships'&&selected)relationshipFocus=selected;render();}
 
 function familyBoundsFor(positions,routes,branches,labelBoxes){

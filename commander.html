@@ -8,15 +8,7 @@
   <title>Commander Randomizer</title>
   <link rel="stylesheet" href="style.css" />
 
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-96BWERYDM0"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-
-    gtag('config', 'G-96BWERYDM0');
-  </script>
+  <script defer data-site="commander" src="/metricas.js?v=58" referrerpolicy="no-referrer"></script>
 
 </head>
 
@@ -55,6 +47,7 @@
           </div>
 
           <div class="card-section">
+            <p class="player-status" id="player1-status" aria-live="polite"></p>
             <div class="image-slot">
               <div class="card-container" id="player1-img">
                 <div class="card-flip">
@@ -89,6 +82,7 @@
           </div>
 
           <div class="card-section">
+            <p class="player-status" id="player2-status" aria-live="polite"></p>
             <div class="image-slot">
               <div class="card-container" id="player2-img">
                 <div class="card-flip">
@@ -130,6 +124,7 @@
           </div>
 
           <div class="card-section">
+            <p class="player-status" id="player3-status" aria-live="polite"></p>
             <div class="image-slot">
               <div class="card-container" id="player3-img">
                 <div class="card-flip">
@@ -164,6 +159,7 @@
           </div>
 
           <div class="card-section">
+            <p class="player-status" id="player4-status" aria-live="polite"></p>
             <div class="image-slot">
               <div class="card-container" id="player4-img">
                 <div class="card-flip">
@@ -199,7 +195,7 @@
     </div>
 
   </div>
-  <script src="script.js"></script>
+  <script src="script.js?v=58"></script>
 </body>
 
 </html>

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob:; connect-src 'self' https://www.commazos.com/arbol-v1/; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.viscosoperosabroso.com/metricas.js; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob: https://www.viscosoperosabroso.com/metricas.html; connect-src 'self' https://www.commazos.com/arbol-v1/; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Árbol familiar · Acceso privado</title><link rel="icon" href="data:,">
 <style>
 body{margin:0;color:#243d31;background:#f8f7f1;font:16px/1.5 system-ui,sans-serif}
@@ -38,7 +38,7 @@ iframe.private-view{position:fixed;inset:0;width:100%;height:100%;border:0;backg
 #doc button{color:white;background:#2c5444;border:0;border-radius:26px;font:inherit;font-size:14px;padding:9px 13px;cursor:pointer}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;font-size:14px;padding:12px 20px;max-width:94vw;background:#244737;color:white;border-radius:14px}
 @media print{body{overflow:visible}#gate,#doc header,#msg{display:none}}
-</style></head>
+</style><script defer data-site="familia" src="/metricas.js?v=58" referrerpolicy="no-referrer"></script></head>
 <body>
 <main id="gate"><section>
  <a href="/#inicio">← Volver a Inicio</a>
@@ -343,7 +343,8 @@ async function displayTree({common:secret,extra,writer}){
  let welcomed=false
  try{welcomed=localStorage.getItem(cacheName+':intro-creditos')==='1'}catch{}
  const html=txt.decode(await read(files['index.html'])).replace('/*@welcomed@*/false',String(welcomed)).replace('/*@saved@*/null',()=>JSON.stringify(local).replaceAll('<','\\u003c'))
- main=frame(html.replace('/*@shared@*/null',()=>JSON.stringify(shared.feed).replaceAll('<','\\u003c')),'',true)
+ const statsBridge="(function bridge(){\n // El visor recibe categorías. Nada de búsquedas, rutas, nombres, identificadores o números de ficha.\n const hit=(event,option='')=>parent.postMessage({action:'vps-stat',event,option},'https://www.viscosoperosabroso.com')\n const panel=document.getElementById('panel')\n if(panel)new MutationObserver(()=>{\n   if(panel.open&&panel.querySelector('.myKin'))hit('ficha')\n   else if(panel.open&&panel.querySelector('.documentLinks'))hit('fuente')\n }).observe(panel,{childList:true})\n let last=''\n const track=()=>{\n   const page=document.querySelector('[data-page][aria-pressed=true]')?.dataset.page\n   const view=page==='tree'?document.querySelector('[data-mode][aria-pressed=true]')?.dataset.mode:page\n   if(view!==last&&['fan','all','branch','archive','time','places','history'].includes(view))hit('vista',view)\n   last=view\n }\n for(const el of document.querySelectorAll('[data-page],[data-mode]'))new MutationObserver(track).observe(el,{attributes:true,attributeFilter:['aria-pressed']})\n track()\n let until=0\n document.addEventListener('wheel',e=>{\n   if(e.target.closest('.atlas')&&Date.now()>until){hit('mapa','zoom');until=Date.now()+1500}\n },{capture:true,passive:true})\n document.addEventListener('click',e=>{\n   if(e.target.closest('a.portrait,.sourceImage,.original a,.photoLink[href$=\".png\"],.photoLink[href$=\".jpg\"]'))hit('foto')\n   if(e.target.closest('[data-map]'))hit('mapa','zoom')\n   else if(e.target.closest('[data-place]'))hit('mapa','lugar')\n   else if(e.target.closest('[data-province],[data-city]'))hit('mapa','provincia')\n },true)\n document.addEventListener('change',e=>{if(e.target.matches('.atlas select'))hit('mapa','provincia')},true)\n})()"
+ main=frame(html.replace("</body>",()=>"<scr"+"ipt>"+statsBridge+"</scr"+"ipt></body>").replace('/*@shared@*/null',()=>JSON.stringify(shared.feed).replaceAll('<','\\u003c')),'',true)
  main.allow='clipboard-write'
  $('gate').hidden=true;document.body.append(main)
 }
